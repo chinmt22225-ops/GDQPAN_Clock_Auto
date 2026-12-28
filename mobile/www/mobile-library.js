@@ -21,7 +21,7 @@
     next.insertAdjacentHTML('beforeend','<button type="button" class="mobile-text-action" data-destination="schedule">Xem lịch phát <span aria-hidden="true">→</span></button>');
     const studio=document.querySelector('[data-mobile-page="studio"]');
     studio.querySelector('.panel-header > div').textContent='🎙 PHÒNG THU';
-    studio.insertAdjacentHTML('afterbegin','<p class="mobile-section-intro">Đọc văn bản, thu giọng nói và ghép âm thanh trong một không gian riêng.</p>');
+    studio.insertAdjacentHTML('afterbegin','<p class="mobile-section-intro">Tự thu âm và ghép nhiều đoạn âm thanh thành bản phát hoàn chỉnh.</p>');
     const vtv=document.getElementById('music-mode-vtv-container');
     const vtvPage=document.createElement('section');vtvPage.className='panel mobile-page-hidden';vtvPage.dataset.mobilePage='vtv';
     vtvPage.innerHTML='<div class="panel-header">📺 THỜI SỰ VTV</div>';vtvPage.append(vtv);main.append(vtvPage);

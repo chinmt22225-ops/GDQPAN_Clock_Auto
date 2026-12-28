@@ -2990,140 +2990,22 @@
 
     <!-- HÀNG 2 PANEL DƯỚI (CÂN ĐỐI 1.15fr : 1fr) -->
     <div class="grid-bottom">
-      <!-- 5. Thông báo khác & Phòng thu / Ghép âm thanh -->
+      <!-- 5. Phòng thu & Ghép âm thanh --><!-- R6: no-ai-no-loop -->
       <section class="panel">
         <div class="panel-header">
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="panel-icon">🔊</span> THÔNG BÁO KHÁC & PHÒNG THU
+            <span class="panel-icon">🎙</span> PHÒNG THU
           </div>
         </div>
         <div class="panel-body" style="display:flex;flex-direction:column;gap:8px;">
-          <!-- 3 TABS -->
+          <!-- 2 TABS -->
           <div class="panel-tabs">
-            <button type="button" class="panel-tab active" data-tab="tts" onclick="switchNoticeTab('tts')">📝 Đọc Văn Bản</button>
-            <button type="button" class="panel-tab" data-tab="record" onclick="switchNoticeTab('record')">🎙 Tự Thu Âm</button>
+            <button type="button" class="panel-tab active" data-tab="record" onclick="switchNoticeTab('record')">🎙 Tự Thu Âm</button>
             <button type="button" class="panel-tab" data-tab="merge" onclick="switchNoticeTab('merge')">🔗 Ghép Âm Thanh</button>
           </div>
 
-          <!-- TAB 1: ĐỌC VĂN BẢN (TTS) -->
-          <div id="tab-pane-tts" class="tab-content active">
-            <textarea id="tts-input-desktop" class="tts-text" placeholder="Nhập nội dung thông báo tại đây..."></textarea>
-            <!-- HÀNG 1: GIỌNG ĐỌC AI CHIẾM TRỌN CHIỀU NGANG, KHÔNG BỊ RỚT CHỮ -->
-            <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-              <span style="font-size:12px;font-weight:800;white-space:nowrap;color:var(--primary-dark);min-width:68px;">Giọng đọc:</span>
-              <select id="voice-select-desktop" style="flex:1;min-width:0;padding:5px 8px;border-radius:6px;border:1px solid #cbd5d1;font-size:12px;font-weight:700;background:#fff;color:#1e293b;outline:none;text-overflow:ellipsis;"></select>
-            </div>
-
-            <!-- HÀNG 2: TỐC ĐỘ VÀ LẶP LẠI (2 CỘT CÂN ĐỐI) -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px;">
-              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                <span style="font-size:12px;font-weight:800;white-space:nowrap;color:var(--primary-dark);min-width:48px;">Tốc độ:</span>
-                <select id="rate-select-desktop" style="flex:1;min-width:0;padding:4px 6px;border-radius:6px;border:1px solid #cbd5d1;font-size:12px;font-weight:600;background:#fff;color:#1e293b;outline:none;">
-                  <option value="0.6">0.6x - Rất chậm</option>
-                  <option value="0.8">0.8x - Chậm</option>
-                  <option value="1.0" selected>1.0x - Chuẩn</option>
-                  <option value="1.3">1.3x - Nhanh</option>
-                  <option value="1.6">1.6x - Rất nhanh</option>
-                </select>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                <span style="font-size:12px;font-weight:800;white-space:nowrap;color:var(--primary-dark);min-width:48px;">Lặp lại:</span>
-                <select id="tts-repeat-select" style="flex:1;min-width:0;padding:4px 6px;border-radius:6px;border:1px solid #cbd5d1;font-size:12px;font-weight:600;background:#fff;color:#1e293b;outline:none;">
-                  <option value="1">1 lần</option>
-                  <option value="2">2 lần</option>
-                  <option value="3">3 lần</option>
-                  <option value="loop">Lặp liên tục</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- KHỐI GHÉP ÂM THANH NỀN (TAB 1: ĐỌC VĂN BẢN) -->
-            <div class="bg-audio-unified-box">
-              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--primary-dark);cursor:pointer;">
-                  <input type="checkbox" id="tts-bg-enable" onchange="BgAudioManager.toggleTTS(this.checked)">
-                  🎵 Ghép âm thanh nền khi đọc
-                </label>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <button type="button" class="btn blue" id="btn-tts-bg-preview" style="display:none;font-size:11px;padding:3px 8px;" onclick="BgAudioManager.previewTTS()">🔊 Nghe thử nền</button>
-                  <button type="button" class="btn red" id="btn-tts-bg-stop" style="display:none;font-size:11px;padding:3px 8px;" onclick="BgAudioManager.stopTTS()">⏹ Dừng nền</button>
-                </div>
-              </div>
-
-              <!-- Chi tiết cấu hình khi bật nền -->
-              <div id="tts-bg-settings" style="display:none;margin-top:6px;">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <span style="font-size:11.5px;font-weight:700;color:#334155;min-width:65px;">Nguồn nền:</span>
-                  <select id="tts-bg-source-type" style="padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;font-size:11.5px;font-weight:600;" onchange="BgAudioManager.handleSourceTypeChange('tts', this.value)">
-                    <option value="builtin">🎼 Thư viện Sound/ (Nhạc truyền thống)</option>
-                    <option value="file">📁 Tệp từ máy tính (.mp3, .wav, .m4a)</option>
-                    <option value="link">🌐 Đường link podcast / YouTube / nhạc</option>
-                  </select>
-                  <select id="tts-bg-builtin-select" style="flex:1;min-width:130px;padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;font-size:11.5px;" onchange="BgAudioManager.handleBuiltinChange('tts', this.value)">
-                    <option value="Sound/NHẠC TRUYỀN THỐNG TRUNG TÂM.m4a">Nhạc truyền thống Trung tâm</option>
-                    <option value="Sound/QUỐC CA VIỆT NAM (không lời) bản chính thức không dính bản quyền.mp3">Quốc ca không lời</option>
-                    <option value="Sound/báo thức.mp3">Chuông báo thức</option>
-                    <option value="Sound/điểm danh.mp3">Nhạc điểm danh</option>
-                    <option value="Sound/báo đi ngủ.mp3">Nhạc đi ngủ</option>
-                  </select>
-                  <input type="file" id="tts-bg-file-input" accept="audio/*" style="display:none;" onchange="BgAudioManager.handleFileSelect('tts', this)">
-                  <button type="button" id="btn-tts-bg-choose-file" class="btn blue" style="display:none;font-size:11px;padding:3px 8px;" onclick="document.getElementById('tts-bg-file-input').click()">📁 Chọn tệp...</button>
-                  <span id="tts-bg-file-name" style="display:none;font-size:11px;color:#0b5945;font-weight:700;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-                  <button type="button" id="btn-remove-tts-bg-file" class="btn red" style="display:none;font-size:10.5px;padding:2px 6px;" onclick="BgAudioManager.clearFile('tts')" title="Hủy tệp âm thanh nền đã chọn">✕ Hủy</button>
-                </div>
-
-                <!-- Ô nhập link podcast/nhạc -->
-                <div id="tts-bg-link-wrap" style="display:none;margin-bottom:6px;">
-                  <div style="display:flex;gap:6px;align-items:center;">
-                    <input type="text" id="tts-bg-link-input" placeholder="Dán link YouTube, mp3 trực tiếp hoặc trang web podcast..." style="flex:1;padding:5px 8px;font-size:11.5px;border:1px solid #cbd5e1;border-radius:5px;font-family:monospace;" oninput="BgAudioManager.handleLinkInput('tts', this.value)">
-                    <button type="button" id="btn-remove-tts-bg-link" class="btn red" style="display:none;font-size:10.5px;padding:3px 6px;white-space:nowrap;" onclick="BgAudioManager.clearLink('tts')" title="Hủy link">✕ Hủy</button>
-                    <span id="tts-bg-link-status" style="font-size:11px;font-weight:700;color:#64748b;"></span>
-                  </div>
-                </div>
-
-                <!-- Banner mất mạng Internet -->
-                <div id="tts-bg-offline-banner" class="bg-offline-banner">
-                  ⚠️ Mất kết nối mạng Internet! Đã ngắt luồng trực tuyến. Vui lòng chuyển sang chọn tệp âm thanh có sẵn trên máy tính.
-                  <div style="margin-top:4px;">
-                    <button type="button" class="btn blue" style="font-size:11px;padding:2px 8px;" onclick="document.getElementById('tts-bg-file-input').click()">📁 Tải tệp từ máy</button>
-                    <button type="button" class="btn" style="font-size:11px;padding:2px 8px;border:1px solid #cbd5e1;background:#fff;" onclick="BgAudioManager.switchToBuiltin('tts')">🎼 Dùng nhạc Sound/</button>
-                  </div>
-                </div>
-
-                <!-- 2 Thanh âm lượng: Giọng đọc & Nhạc nền -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;padding-top:6px;border-top:1px dashed #e2e8f0;">
-                  <div class="vol-slider-wrap">
-                    <span class="label">🗣 Giọng đọc:</span>
-                    <input type="range" id="tts-vol-voice" min="0" max="100" value="100" oninput="BgAudioManager.updateVoiceVolume(this.value, 'tts')">
-                    <span class="val" id="tts-vol-voice-val">100%</span>
-                  </div>
-                  <div class="vol-slider-wrap">
-                    <span class="label">🎵 Nhạc nền:</span>
-                    <input type="range" id="tts-vol-bg" min="0" max="100" value="25" oninput="BgAudioManager.updateBgVolume(this.value, 'tts')">
-                    <span class="val" id="tts-vol-bg-val">25%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- DÒNG TRẠNG THÁI AI & CHỨC NĂNG THỬ LẠI KẾT NỐI -->
-            <div style="display:flex;align-items:center;justify-content:space-between;margin:5px 0;padding:4px 8px;background:var(--primary-subtle);border:1px solid var(--primary-border);border-radius:6px;font-size:11.5px;flex-shrink:0;">
-              <span id="tts-service-status-badge" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--primary-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                <span class="status-dot" style="width:8px;height:8px;background:#55ff77;border-radius:50%;display:inline-block;flex-shrink:0;"></span>
-                Đang kiểm tra kết nối dịch vụ AI...
-              </span>
-              <button type="button" onclick="checkLocalTTSStatus(true)" style="background:none;border:none;color:var(--primary);font-size:11px;font-weight:800;cursor:pointer;text-decoration:underline;white-space:nowrap;flex-shrink:0;margin-left:6px;">🔄 Thử lại kết nối AI</button>
-            </div>
-            <div class="btn-row" style="margin-top:auto;flex-shrink:0;">
-              <button class="btn green" onclick="handleSpeakText('desktop')">▶ PHÁT NGAY</button>
-              <button class="btn dark" onclick="handleSaveText()" title="Lưu nội dung văn bản này vào bộ nhớ ứng dụng">💾 LƯU</button>
-              <button class="btn red" onclick="handleClearText()" title="Hủy và xóa sạch nội dung văn bản nháp">✕ HỦY BẢN NHÁP</button>
-              <button class="btn dark" onclick="openModalSheet('assign_tts')" title="Gán câu thông báo AI này vào Lịch phát tự động hoặc nút hiệu lệnh">⚙ GÁN AI / LỊCH</button>
-            </div>
-          </div>
-
-          <!-- TAB 2: TỰ THU ÂM (VOICE RECORDER) -->
-          <div id="tab-pane-record" class="tab-content">
+          <!-- TAB 1: TỰ THU ÂM (VOICE RECORDER) -->
+          <div id="tab-pane-record" class="tab-content active">
             <div class="recorder-box">
               <!-- CẢNH BÁO ĐEO TAI NGHE (ĐỂ KHỬ VANG KHI DÙNG LOA NGOÀI) -->
               <div style="background:#e0f2fe;border:1px solid #bae6fd;border-radius:6px;padding:5px 8px;margin-bottom:6px;font-size:11px;color:#0369a1;display:flex;align-items:center;gap:6px;">
@@ -3218,18 +3100,6 @@
               <!-- Audio player preview -->
               <audio id="recorded-audio-player" controls style="width:100%;height:32px;display:none;margin-top:4px;"></audio>
 
-              <div class="tts-row" style="margin-top:6px;">
-                <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;flex:1;">
-                  Chế độ phát lặp:
-                  <select id="record-repeat-select" style="flex:1;padding:5px;border-radius:5px;border:1px solid #cbd5d1;font-size:12px;">
-                    <option value="1">Phát 1 lần</option>
-                    <option value="2">Lặp 2 lần</option>
-                    <option value="3">Lặp 3 lần</option>
-                    <option value="loop">Lặp liên tục</option>
-                  </select>
-                </label>
-              </div>
-
               <div class="btn-row" style="margin-top:8px;">
                 <button type="button" class="btn green" id="btn-play-recorded" onclick="handlePlayRecorded()" disabled>▶ PHÁT BẢN THU</button>
                 <button type="button" class="btn dark" id="btn-save-recorded" onclick="handleSaveRecorded()" disabled title="Tải bản thu WAV về thiết bị">💾 LƯU BẢN THU</button>
@@ -3284,7 +3154,6 @@
                 <div style="display:flex;gap:14px;font-size:11.5px;font-weight:600;margin-bottom:8px;flex-wrap:wrap;">
                   <label style="cursor:pointer;"><input type="radio" name="merge-body-type" value="uploaded" checked onchange="toggleMergeBodyType()"> 📁 Tải file âm thanh từ máy</label>
                   <label style="cursor:pointer;"><input type="radio" name="merge-body-type" value="recorded" onchange="toggleMergeBodyType()"> 🎙 Bản tự thu âm (Tab Thu Âm)</label>
-                  <label style="cursor:pointer;"><input type="radio" name="merge-body-type" value="tts" onchange="toggleMergeBodyType()"> 📝 Đọc văn bản (TTS)</label>
                 </div>
 
                 <!-- Lựa chọn 1: Tải tệp từ máy -->
@@ -3295,15 +3164,7 @@
                   <button type="button" id="btn-remove-merge-body" class="btn red" style="display:none;font-size:10.5px;padding:2px 6px;" onclick="handleClearMergeBodyFile()" title="Hủy tệp âm thanh đã chọn">✕ Hủy</button>
                 </div>
 
-                <!-- Lựa chọn 2: TTS -->
-                <div id="merge-tts-input-wrap" style="display:none;margin-top:4px;">
-                  <div style="display:flex;gap:6px;align-items:center;">
-                    <input type="text" id="merge-tts-text" placeholder="Nhập câu thông báo cần ghép nối..." style="flex:1;padding:6px 9px;border:1px solid #cbd5d1;border-radius:5px;font-size:11.5px;" oninput="toggleMergeTtsCancelBtn()">
-                    <button type="button" id="btn-cancel-merge-tts" class="btn red" style="display:none;font-size:10.5px;padding:4px 8px;white-space:nowrap;" onclick="handleClearMergeTtsDraft()" title="Hủy câu văn bản nháp">✕ Hủy</button>
-                  </div>
-                </div>
-
-                <!-- Lựa chọn 3: Bản thu âm Tab 2 -->
+                <!-- Lựa chọn 2: Bản thu âm Tab Thu Âm -->
                 <div id="merge-recorded-info-wrap" style="display:none;margin-top:4px;font-size:11.5px;color:#0b5945;font-weight:700;">
                   <span id="merge-recorded-status">🎙 Sử dụng bản thu âm hiện tại ở Tab 2</span>
                 </div>
@@ -3378,18 +3239,10 @@
                   </div>
                 </div>
 
-                <!-- Lặp lại & Thao tác -->
+                <!-- Thao tác phát & lưu bản ghép -->
                 <div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap;">
-                  <label style="font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:4px;">
-                    Lặp:
-                    <select id="merge-repeat-select" style="padding:5px;border:1px solid #cbd5d1;border-radius:5px;font-size:11px;">
-                      <option value="1">1 lần</option>
-                      <option value="2">2 lần</option>
-                      <option value="3">3 lần</option>
-                      <option value="loop">Lặp liên tục</option>
-                    </select>
-                  </label>
                   <button type="button" class="btn green" style="flex:1;padding:6px 8px;font-size:11.5px;" onclick="handlePlayMerged()">▶ PHÁT BẢN GHÉP</button>
+                  <button type="button" id="btn-save-merged" class="btn blue" style="padding:6px 10px;font-size:11.5px;" onclick="handleSaveMerged()" title="Lưu bản ghép vào kho lưu trữ trong ứng dụng">💾 LƯU BẢN GHÉP</button>
                   <button type="button" class="btn dark" style="padding:6px 8px;font-size:11.5px;" onclick="handleExportMergedWav()">⬇ XUẤT .WAV</button>
                 </div>
               </div>
@@ -3410,7 +3263,6 @@
             <input type="time" id="sch-time-input" value="07:00" style="width:125px;min-width:115px;padding:6px 8px;border:1px solid #cbd5d1;border-radius:5px;font-size:12px;position:relative;z-index:5;" title="Chọn giờ phát (Nhập trực tiếp từ bàn phím hoặc nhấp icon đồng hồ để mở bảng chọn giờ)">
             <select id="sch-action-select" style="flex:1.2;padding:6px;border:1px solid #cbd5d1;border-radius:5px;font-size:12px;" onchange="handleSchActionChange(this)"></select>
             <input type="text" id="sch-custom-name-input" placeholder="✏️ Nhập tên thông báo tùy chỉnh..." style="display:none;flex:1.2;padding:6px;border:2px solid #38d9a9;border-radius:5px;font-size:12px;background:#f0fdf9;font-weight:600;color:#0b5945;" title="Đặt tên cho thông báo này (VD: 'Gọi tập hợp khẩn', 'Thông báo nội quy'...)">
-            <input type="text" id="sch-text-input" placeholder="Nội dung riêng (tùy chọn)" style="flex:1.5;padding:6px;border:1px solid #cbd5d1;border-radius:5px;font-size:12px;">
             <button class="btn blue" id="btn-add-schedule" onclick="handleAddSchedule()">Lưu thay đổi</button>
             <button class="btn dark" id="btn-cancel-edit-schedule" style="display:none;padding:6px 10px;font-size:12px;" onclick="cancelEditSchedule()">✕ HỦY SỬA</button>
           </div>
@@ -3887,7 +3739,21 @@ const StorageManager = (function () {
         return list.sort(compareScheduleTimes);
       }
 
+      const now = Date.now();
+      const fixedIds = new Set(DEFAULT_K471_SCHEDULES.map(f => f.id));
       let modified = false;
+
+      // 1. Tự động loại bỏ các lịch do người dùng thêm mà đã quá hạn 24 tiếng (expiresAt <= now)
+      parsed = parsed.filter(s => {
+        if (fixedIds.has(s.id)) return true; // Lịch cố định web: giữ nguyên permanent
+        if (s.expiresAt && s.expiresAt <= now) {
+          modified = true;
+          return false;
+        }
+        return true;
+      });
+
+      // 2. Bảo toàn đầy đủ 10 lịch cố định mặc định (permanent)
       DEFAULT_K471_SCHEDULES.forEach(fixed => {
         const existing = parsed.find(s => s.id === fixed.id);
         if (!existing) {
@@ -3898,6 +3764,12 @@ const StorageManager = (function () {
 
       if (modified) {
         localStorage.setItem(KEY_SCHEDULES, JSON.stringify(parsed));
+        if (typeof window !== 'undefined' && window.GdqMobile && typeof window.GdqMobile.syncAlarms === 'function') {
+          window.GdqMobile.syncAlarms();
+        }
+        if (typeof renderScheduleTable === 'function') {
+          try { renderScheduleTable(); } catch (e) {}
+        }
       }
       return parsed.sort(compareScheduleTimes);
     } catch (e) {
@@ -3907,6 +3779,9 @@ const StorageManager = (function () {
 
   function saveSchedules(schedules) {
     let list = Array.isArray(schedules) ? [...schedules] : [];
+    const fixedIds = new Set(DEFAULT_K471_SCHEDULES.map(f => f.id));
+    const now = Date.now();
+    list = list.filter(s => fixedIds.has(s.id) || !s.expiresAt || s.expiresAt > now);
     if (list.length === 0) {
       list = DEFAULT_K471_SCHEDULES.map(s => ({ ...s }));
     } else {
@@ -4959,7 +4834,27 @@ const AudioEngine = (function () {
     isPaused = false;
     notifyPlayback('playing', name, currentTrackId, 'playing');
 
-    html5Audio.src = url;
+    let audioSrc = url;
+    let objectUrlToRevoke = null;
+
+    try {
+      if (url && typeof fetch === 'function' && !url.startsWith('blob:') && !url.startsWith('data:')) {
+        const resp = await fetch(url);
+        if (resp.ok) {
+          const buf = await resp.arrayBuffer();
+          const u8 = new Uint8Array(buf, 0, Math.min(buf.byteLength, 16));
+          const isFtyp = u8.length >= 8 && u8[4] === 0x66 && u8[5] === 0x74 && u8[6] === 0x79 && u8[7] === 0x70;
+          const mime = isFtyp ? 'audio/mp4' : (url.endsWith('.m4a') ? 'audio/mp4' : (url.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg'));
+          const blob = new Blob([buf], { type: mime });
+          objectUrlToRevoke = URL.createObjectURL(blob);
+          audioSrc = objectUrlToRevoke;
+        }
+      }
+    } catch (e) {
+      audioSrc = url;
+    }
+
+    html5Audio.src = audioSrc;
     const targetVol = (options && typeof options.volume === 'number')
       ? Math.max(0, Math.min(1, options.volume))
       : volume;
@@ -4967,7 +4862,14 @@ const AudioEngine = (function () {
 
     return new Promise((resolve, reject) => {
       currentResolve = resolve;
+      const releaseObjectUrl = () => {
+        if (objectUrlToRevoke) {
+          try { URL.revokeObjectURL(objectUrlToRevoke); } catch (e) {}
+          objectUrlToRevoke = null;
+        }
+      };
       html5Audio.onended = () => {
+        releaseObjectUrl();
         const prevTid = currentTrackId;
         const wasMusic = isCurrentTrackMusic;
         currentPlaying = null;
@@ -4986,6 +4888,7 @@ const AudioEngine = (function () {
         }
       };
       html5Audio.onerror = (e) => {
+        releaseObjectUrl();
         const prevTid = currentTrackId;
         currentPlaying = null;
         currentResolve = null;
@@ -5005,6 +4908,7 @@ const AudioEngine = (function () {
             html5Audio.currentTime = 0;
             html5Audio.src = '';
           } catch(e){}
+          releaseObjectUrl();
           return;
         }
         if (typeof options.onStarted === 'function') options.onStarted();
@@ -5016,6 +4920,7 @@ const AudioEngine = (function () {
               html5Audio.currentTime = 0;
               html5Audio.src = '';
             } catch(e){}
+            releaseObjectUrl();
             if (currentResolve) {
               const res = currentResolve;
               currentResolve = null;
@@ -5024,6 +4929,7 @@ const AudioEngine = (function () {
           }
         };
       }).catch((err) => {
+        releaseObjectUrl();
         currentResolve = null;
         currentTitle = '';
         const prevTid = currentTrackId;
@@ -6887,51 +6793,16 @@ const SchedulerManager = (function () {
         StorageManager.addLog(`Lịch tự động: ${s.action}`, `Thời gian: ${s.time}`);
 
         const fixedSound = StorageManager.getFixedScheduleSound(s.id);
-        if (s.triggerAt || fixedSound) {
-          const soundKey = fixedSound || s.action;
-          const soundPath = AudioEngine.DEFAULT_SOUND_MAP[soundKey] || AudioEngine.DEFAULT_SOUND_MAP['Báo thức'];
-          try {
-            await AudioEngine.playAudioUrl(soundPath, s.action);
-          } catch (e) {
-            if (typeof AudioEngine !== 'undefined') await AudioEngine.triggerActionSound(s.action || 'Báo thức');
-          }
-          if (s.text && typeof TTSEngine !== 'undefined') {
-            await TTSEngine.speakWithChime(s.text, settings);
-          }
-        } else if (s.hasCustomAudio) {
+        if (s.hasCustomAudio) {
           const rec = await StorageManager.getScheduleAudio(s.id);
           if (rec && rec.blob && typeof AudioEngine !== 'undefined') {
             await AudioEngine.playAudioBlob(rec.blob, rec.fileName || s.action);
           } else if (typeof AudioEngine !== 'undefined') {
-            await AudioEngine.triggerActionSound(s.action);
+            await AudioEngine.triggerActionSound(fixedSound || s.action);
           }
-        } else if (s.action === 'Thông báo khác') {
-          const content = s.text || StorageManager.getSavedText() || 'Thông báo tự động theo thời gian biểu.';
-          if (typeof TTSEngine !== 'undefined') {
-            await TTSEngine.speakWithChime(content, settings);
-          }
-        } else {
-          // 1. Phát âm thanh hiệu lệnh từ Sound/ hoặc Synthesizer
-          if (typeof AudioEngine !== 'undefined') {
-            await AudioEngine.triggerActionSound(s.action);
-          }
-          if (abortFlag) break;
-
-          // 2. Nếu có nội dung thông báo hoặc mẫu văn bản, phát tiếp giọng đọc
-          // Chỉ đọc giọng nói nếu người dùng có chủ động nhập nội dung thông báo riêng (s.text)
-          const speechText = s.text;
-          if (speechText && typeof TTSEngine !== 'undefined') {
-            await new Promise((r) => {
-              scheduleGapResolve = r;
-              scheduleGapTimer = setTimeout(() => {
-                scheduleGapTimer = null;
-                scheduleGapResolve = null;
-                r();
-              }, 800);
-            });
-            if (abortFlag) break;
-            await TTSEngine.speak(speechText, settings);
-          }
+        } else if (s.action !== 'Thông báo khác' && typeof AudioEngine !== 'undefined') {
+          const soundKey = fixedSound || s.action;
+          await AudioEngine.triggerActionSound(soundKey);
         }
       } catch (err) {
         console.error('Lỗi thực thi lịch tự động:', err);
@@ -7228,6 +7099,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isUserScrubbing = false;
 
   function resetSeekBar() {
+    isUserScrubbing = false; // R4: release cancelled scrubbing
     const seekRow = document.getElementById('playback-seek-row');
     const curEl = document.getElementById('playback-seek-current');
     const durEl = document.getElementById('playback-seek-duration');
@@ -7306,6 +7178,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       AudioEngine.seekTo(targetSec);
     };
 
+    const cancelSeek = () => {
+      isUserScrubbing = false;
+      updateSeekBarUI(AudioEngine.getPlaybackInfo());
+    };
+    for (const event of ['pointercancel', 'touchcancel', 'lostpointercapture', 'blur']) {
+      slider.addEventListener(event, cancelSeek);
+    }
+    window.addEventListener('pointerup', finishSeek);
+    window.addEventListener('touchend', finishSeek);
+    window.addEventListener('blur', cancelSeek);
+    document.addEventListener('visibilitychange', cancelSeek);
+    window.GdqPlaybackUI = { refresh: updateSeekBarUI };
     slider.addEventListener('change', finishSeek);
     slider.addEventListener('pointerup', finishSeek);
     slider.addEventListener('touchend', finishSeek);
@@ -7413,7 +7297,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     const panes = {
-      tts: document.getElementById('tab-pane-tts'),
       record: document.getElementById('tab-pane-record'),
       merge: document.getElementById('tab-pane-merge')
     };
@@ -8896,6 +8779,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.formatDurationHms = formatDurationHms;
 
   function getAudioMetadataDuration(song) {
+    if (typeof song?.duration === 'number' && song.duration > 0) return Promise.resolve(song.duration);
     return new Promise((resolve) => {
       let url = '';
       if (song.blob) {
@@ -9193,19 +9077,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (session !== currentPlaybackSession) return;
       await AudioEngine.playSiren(15);
     }
-    if (session !== currentPlaybackSession) return;
-
-    // 2. Tiếp theo phát thông báo khẩn tuần tự (không dùng setTimeout ngầm)
-    const customText = (document.getElementById('tts-input-desktop')?.value || 
-                        document.getElementById('quick-tts-mobile')?.value || '').trim();
-    const alertMsg = customText || 'Thông báo khẩn cấp. Đề nghị toàn thể đơn vị khẩn trương cơ động thực hiện nhiệm vụ theo quy định.';
-
-    showPlaybackBar('📢 THÔNG BÁO KHẨN CẤP (LỜI NÓI)');
-    await TTSEngine.speak(alertMsg, {
-      region: currentRegionVoice,
-      rate: 1.05,
-      volume: 1.0
-    });
     if (session === currentPlaybackSession) {
       hidePlaybackBar();
       const toRestore = pendingMusicSnapshot || snap;
@@ -10021,16 +9892,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         player.pause();
       } catch (e) {}
     }
-    const repeatTimes = document.getElementById('record-repeat-select')?.value || '1';
     handleStopAll();
     const session = ++currentPlaybackSession;
 
-    StorageManager.addLog('Phát bản thu âm', `Lặp: ${repeatTimes}`);
+    StorageManager.addLog('Phát bản thu âm');
     showPlaybackBar('Bản tự thu âm');
-    await AudioEngine.playWithRepeat(async () => {
-      if (session !== currentPlaybackSession) return;
-      await AudioEngine.playAudioBlob(blob, 'Ban_thu_am');
-    }, repeatTimes);
+    await AudioEngine.playAudioBlob(blob, 'Ban_thu_am');
     if (session === currentPlaybackSession) {
       hidePlaybackBar();
     }
@@ -10091,6 +9958,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 60000);
     return true;
   }
+
+  window.GdqSaveBlobToLocalFile = saveBlobToLocalFile;
 
   window.handleSaveRecorded = async function () {
     const badge = document.getElementById('record-status-badge');
@@ -10637,7 +10506,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const badge = document.getElementById('merge-status-badge');
     let mergeBgAudio = null;
     try {
-      const repeatTimes = document.getElementById('merge-repeat-select')?.value || '1';
+      const repeatTimes = '1';
       const introVal = document.getElementById('merge-intro-select')?.value || 'chime';
 
       if (!mergeQueue || mergeQueue.length === 0) {
@@ -10962,13 +10831,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           tr.style.backgroundColor = '#e6fcf5';
         }
         const customBadge = s.hasCustomAudio ? `<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:10.5px;margin-left:5px;background:#e0f2fe;color:#0369a1;font-weight:700;" title="Phát tệp nhạc riêng từ máy tính">🎵 ${escapeHtml(s.customAudioName || 'Tệp từ máy')}</span>` : '';
+        const expireBadge = (s.expiresAt || s.isUserAdded) ? `<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;margin-left:5px;background:#fef3c7;color:#92400e;font-weight:700;" title="Lịch tự thêm sẽ tự động xóa lúc 16:30">⏳ Tự xóa lúc 16:30</span>` : '';
         tr.innerHTML = `
           <td data-label="Chọn" style="text-align:center;"><input type="checkbox" class="sch-check-item" value="${escapeHtml(s.id)}" onchange="updateScheduleSelectionUI()"></td>
           <td data-label="STT" style="text-align:center;font-weight:700;">${idx + 1}</td>
           <td data-label="Thời gian" style="font-weight:800;color:var(--primary);cursor:pointer;white-space:nowrap;" title="Nhấp vào đây để đổi giờ phát nhanh (Dùng nút Xóa ở cột Thao tác nếu muốn xóa lịch)" onclick="quickEditScheduleTime(${escapeJsAttr(s.id)})">
             ${escapeHtml(s.time)} <span style="font-size:10px;opacity:0.65;margin-left:2px;">✏️</span>
           </td>
-          <td data-label="Nội dung"><b>${escapeHtml(s.action)}</b>${customBadge}${s.text ? `<br><small style="color:#666;">"${escapeHtml(s.text)}"</small>` : ''}</td>
+          <td data-label="Nội dung"><b>${escapeHtml(s.action)}</b>${customBadge}${expireBadge}</td>
           <td data-label="Trạng thái" style="text-align:center;">
             <label class="switch-toggle">
               <input type="checkbox" ${s.on !== false ? 'checked' : ''} onchange="toggleSchedule(${escapeJsAttr(s.id)})">
@@ -10992,14 +10862,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         mBody.innerHTML = '<div style="text-align:center;color:#888;padding:12px;">Chưa có lịch phát nào.</div>';
       }
       schedules.forEach((s, idx) => {
+        const expireTag = (s.expiresAt || s.isUserAdded) ? ' · ⏳ Tự xóa lúc 16:30' : '';
         const div = document.createElement('div');
         div.className = 'sheet-action-item';
         div.innerHTML = `
           <div class="sheet-action-info" style="cursor:pointer;" onclick="quickEditScheduleTime(${escapeJsAttr(s.id)})" title="Nhấp vào đây để đổi giờ phát nhanh (Dùng nút Xóa nếu muốn xóa lịch)">
             <span class="sheet-action-icon">🕒</span>
             <div>
-              <div class="sheet-action-title">${escapeHtml(s.time)} - ${escapeHtml(s.action)}${s.hasCustomAudio ? ` [🎵 ${escapeHtml(s.customAudioName || 'Tệp riêng')}]` : ''} ✏️</div>
-              <small style="color:#666;">${escapeHtml(s.text || 'Lệnh mặc định')}</small>
+              <div class="sheet-action-title">${escapeHtml(s.time)} - ${escapeHtml(s.action)}${s.hasCustomAudio ? ` [🎵 ${escapeHtml(s.customAudioName || 'Tệp riêng')}]` : ''}${s.expiresAt || s.isUserAdded ? ' ⏳' : ''} ✏️</div>
+              <small style="color:#666;">${s.hasCustomAudio ? 'Âm thanh riêng' : 'Lệnh mặc định'}${expireTag}</small>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
@@ -11247,7 +11118,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   window.handleAddSchedule = async function () {
-    if (!editingScheduleId || !StorageManager.getSchedules().some(s => s.id === editingScheduleId)) return;
+    if (editingScheduleId && !StorageManager.getSchedules().some(s => s.id === editingScheduleId)) return;
     const timeInput = document.getElementById('sch-time-input');
     const actionSelect = document.getElementById('sch-action-select');
     const textInput = document.getElementById('sch-text-input');
@@ -11266,9 +11137,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const customName = (customNameInput?.value || '').trim();
       if (customName) action = customName;
     }
-    const text = (textInput?.value || '').trim();
-
+    const text = '';
     const schedules = StorageManager.getSchedules();
+    const existingEditing = editingScheduleId ? schedules.find(s => s.id === editingScheduleId) : null;
+    const willHaveAudio = !!currentSchAudioFile || (!!existingEditing?.hasCustomAudio && !document.getElementById('sch-audio-file-name')?.textContent.includes('Chưa chọn'));
+    if (actionSelect?.value === 'Thông báo khác' && !willHaveAudio) {
+      window.showToast('⚠️ Vui lòng chọn tệp âm thanh hoặc bản thu/ghép cho mục "Thông báo khác".', 'warning', 3500);
+      return;
+    }
 
     // KIỂM TRA TRÙNG / CHỒNG LẤN THỜI GIAN (ANTI-COLLISION)
     // Nếu đang sửa, loại trừ chính lịch đó (excludeId = editingScheduleId)
@@ -11302,6 +11178,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         target.time = time;
         target.action = action;
         target.text = text;
+        const isFixed = StorageManager.DEFAULT_K471_SCHEDULES.some(f => f.id === target.id);
+        if (!isFixed) {
+          const now = Date.now();
+          const [h, m] = (time || '07:00').split(':').map(Number);
+          const tDate = new Date(now);
+          tDate.setHours(h, m, 0, 0);
+          if (tDate.getTime() <= now) tDate.setDate(tDate.getDate() + 1);
+          target.isUserAdded = true;
+          target.createdAt = now;
+          target.triggerAt = tDate.getTime();
+          target.expiresAt = now + (24 * 60 * 60 * 1000);
+        }
         if (currentSchAudioFile) {
           await StorageManager.saveScheduleAudio(editingScheduleId, currentSchAudioFile, currentSchAudioFile.name);
           target.hasCustomAudio = true;
@@ -11324,15 +11212,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         timeInput.style.pointerEvents = 'auto';
       }
     } else {
-      // Thêm lịch mới
+      // Thêm lịch mới (Lịch do người dùng thêm: tự xóa lúc 16:30)
       const newId = 'sch_' + Date.now();
+      const now = Date.now();
+      const [h, m] = (time || '07:00').split(':').map(Number);
+      const target = new Date(now);
+      target.setHours(h, m, 0, 0);
+      if (target.getTime() <= now) target.setDate(target.getDate() + 1);
       const newSchedule = {
         id: newId,
         time,
         days: [1, 2, 3, 4, 5, 6, 0],
         action,
         text,
-        on: true
+        on: true,
+        isUserAdded: true,
+        createdAt: now,
+        triggerAt: target.getTime(),
+        expiresAt: now + (24 * 60 * 60 * 1000)
       };
       if (currentSchAudioFile) {
         await StorageManager.saveScheduleAudio(newId, currentSchAudioFile, currentSchAudioFile.name);
@@ -11343,16 +11240,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       StorageManager.saveSchedules(schedules);
       handleClearSchAudioFile();
       renderScheduleTable();
-      StorageManager.addLog(`Thêm lịch phát tự động: ${action}`, `Giờ: ${time}`);
+      StorageManager.addLog(`Thêm lịch phát tự động: ${action}`, `Giờ: ${time} (Tự động xóa lúc 16:30)`);
       if (textInput) textInput.value = '';
       if (customNameInput) { customNameInput.value = ''; customNameInput.style.display = 'none'; }
       if (actionSelect) actionSelect.selectedIndex = 0;
-      window.showToast(`✓ Đã thêm lịch phát "${action}" (${time}) thành công!`, 'success', 3000);
+      window.showToast(`✓ Đã thêm lịch phát "${action}" (${time}) thành công! (Tự xóa lúc 16:30)`, 'success', 3000);
       if (timeInput) {
         timeInput.disabled = false;
         timeInput.readOnly = false;
         timeInput.style.pointerEvents = 'auto';
       }
+      if (window.GdqSchedule && typeof window.GdqSchedule.close === 'function') window.GdqSchedule.close();
     }
   };
 
@@ -11365,7 +11263,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const modalContent = document.getElementById('modal-content');
 
   function openModalSheet(type, category = '') {
-    if (type === 'add_action' || ((type === 'vtv-schedule' || type === 'vtv_schedule') && !vtvSchedules.some(s => s.id === category))) return;
     if (!modalSheet || !modalOverlay) return;
 
     modalTitle.innerHTML = '';
@@ -11444,7 +11341,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             <input type="time" id="m-sch-time" class="voice-test-input" style="width:100px;">
             <select id="m-sch-act" class="tts-select"></select>
           </div>
-          <input type="text" id="m-sch-txt" class="voice-test-input" placeholder="Nội dung thông báo riêng (nếu có)" style="width:100%;margin-bottom:8px;">
           
         </div>
         <div id="schedule-list-mobile"></div>
@@ -11897,7 +11793,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // --- MODAL: BỔ SUNG HIỆU LỆNH ÂM THANH MỚI CHO HỆ THỐNG ---
   window.openAddActionModal = function (group = 'daily') {
-    return; // Creating new items is disabled in this edition.
     openModalSheet('add_action', group);
   };
 
@@ -11946,7 +11841,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   window.handleCreateCustomAction = async function () {
-    return; // Creating new items is disabled in this edition.
     const name = (document.getElementById('new-action-name')?.value || '').trim();
     const icon = (document.getElementById('new-action-icon')?.value || '🔔').trim();
     const group = document.getElementById('new-action-group')?.value || 'daily';
@@ -12051,6 +11945,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     modalContent.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
+        <div id="settings-recordings-storage-slot"></div>
         <div style="background:#eef4f1;padding:12px;border-radius:10px;">
           <h4 style="font-size:13px;color:var(--primary-dark);margin-bottom:6px;">🔊 Tùy biến Âm thanh Hiệu lệnh (Sound/ & Tải lên)</h4>
           <p style="font-size:11.5px;color:#555;margin-bottom:8px;">Hệ thống ưu tiên tệp tải lên riêng ➔ tiếp theo tệp trong thư mục <code>Sound/</code> ➔ bộ tổng hợp Synthesizer.</p>
@@ -12061,31 +11956,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           <h4 style="font-size:13px;color:#b91c1c;margin-bottom:6px;">🗑 Quản lý Nút Hiệu Lệnh & Nhạc Đã Ẩn Khỏi Giao Diện</h4>
           <p style="font-size:11.5px;color:#555;margin-bottom:8px;">Nếu bạn từng bấm xóa/ẩn các nút mặc định (như Duyệt đội ngũ, Quốc ca,...), bạn có thể khôi phục lại tại đây.</p>
           <div>${disabledActionsHtml}</div>
-        </div>
-
-        <div style="background:#eef4f1;padding:12px;border-radius:10px;">
-          <h4 style="font-size:13px;color:var(--primary-dark);margin-bottom:8px;">🎙 Cấu hình Giọng đọc & Quy trình Thông báo</h4>
-          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:8px;cursor:pointer;">
-            <input type="checkbox" id="set-chime" ${settings.chimeBeforeSpeech !== false ? 'checked' : ''}>
-            <span>Đổ chuông hiệu quân sự "Tùng tùng tùng" trước khi đọc thông báo</span>
-          </label>
-          <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;margin-bottom:8px;">
-            <span>Số lần lặp lại nội dung:</span>
-            <select id="set-repeat" class="tts-select" style="max-width:120px;">
-              <option value="1" ${settings.repeatTimes === 1 ? 'selected' : ''}>1 lần</option>
-              <option value="2" ${settings.repeatTimes === 2 ? 'selected' : ''}>2 lần</option>
-            </select>
-          </div>
-          <div style="margin-top:10px;border-top:1px dashed #cbd5d1;padding-top:10px;">
-            <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Kết nối Giọng đọc AI Online (Tùy chọn):</label>
-            <div style="display:flex;gap:8px;">
-              <select id="set-tts-provider" class="tts-select" style="max-width:130px;">
-                <option value="offline" ${settings.ttsProvider === 'offline' ? 'selected' : ''}>Offline thiết bị</option>
-                <option value="ai_fpt" ${settings.ttsProvider === 'ai_fpt' ? 'selected' : ''}>FPT.AI</option>
-              </select>
-              <input type="text" id="set-api-key" class="voice-test-input" placeholder="Nhập API Key nếu dùng AI" value="${escapeHtml(settings.apiKey || '')}">
-            </div>
-          </div>
         </div>
 
         <div style="background:#eef4f1;padding:12px;border-radius:10px;">
@@ -12118,6 +11988,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>
     `;
     window.GdqAccount?.mountSettings(modalContent);
+    window.GdqRecordings?.mountSettingsManager?.(document.getElementById('settings-recordings-storage-slot'));
   }
 
   window.handleExportConfig = function() {
@@ -12229,10 +12100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   window.saveSystemSettings = function () {
     const settings = StorageManager.getSettings();
-    settings.chimeBeforeSpeech = document.getElementById('set-chime')?.checked !== false;
-    settings.repeatTimes = parseInt(document.getElementById('set-repeat')?.value || '1', 10);
-    settings.ttsProvider = document.getElementById('set-tts-provider')?.value || 'offline';
-    settings.apiKey = (document.getElementById('set-api-key')?.value || '').trim();
+
     settings.wakeLockEnabled = document.getElementById('set-wakelock')?.checked !== false;
     settings.musicTimerPromptEnabled = document.getElementById('set-music-timer-disable')?.checked !== true;
 
@@ -12268,9 +12136,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         <p style="margin-top:6px;"><b>Các phân hệ chính trong phần mềm:</b></p>
         <ul style="margin-left:18px;margin-top:4px;">
           <li>Phát nhạc hiệu nghi lễ Chào cờ, Duyệt đội ngũ, Báo động phòng không theo chuẩn quân sự.</li>
-          <li>Tự động điểm chuông và đọc hiệu lệnh 9 chế độ sinh hoạt nề nếp trong ngày.</li>
-          <li>Đọc văn bản thông báo bằng giọng AI Neural 3 miền (Bắc - Trung - Nam, Nam/Nữ).</li>
-          <li>Bộ trộn âm thanh số chuyên nghiệp (Digital Audio Mixer): Ghép nhạc nền khi đọc thông báo AI và thu âm trực tiếp.</li>
+          <li>Tự động phát hiệu lệnh 9 chế độ sinh hoạt nề nếp trong ngày theo đúng thời lượng âm thanh.</li>
+          <li>Phòng thu âm trực tiếp và ghép nối nhiều đoạn âm thanh thành bản phát hoàn chỉnh.</li>
           <li>Tiếp sóng truyền hình Thời sự trực tuyến (VTV1 HD HLS) có chế độ hẹn giờ tự tắt và ưu tiên báo thức khẩn.</li>
           <li>Lập lịch phát thanh tự động linh hoạt theo thứ trong tuần, cơ chế chống tắt màn hình (Wake Lock).</li>
         </ul>
@@ -12359,7 +12226,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   window.handleQuickAssignSchedule = function () {
-    return; // Creating new items is disabled in this edition.
     const textEl = document.getElementById('assign-tts-content');
     const actEl = document.getElementById('assign-tts-action');
     const timeEl = document.getElementById('assign-tts-time');
@@ -12380,6 +12246,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
+    const now = Date.now();
+    const [h, m] = (time || '07:00').split(':').map(Number);
+    const target = new Date(now);
+    target.setHours(h, m, 0, 0);
+    if (target.getTime() <= now) target.setDate(target.getDate() + 1);
+
     const newSch = {
       id: 'sch_' + Date.now(),
       time: time,
@@ -12387,17 +12259,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       text: text,
       on: true,
       hasCustomAudio: false,
-      customAudioName: ''
+      customAudioName: '',
+      isUserAdded: true,
+      createdAt: now,
+      triggerAt: target.getTime(),
+      expiresAt: now + (24 * 60 * 60 * 1000)
     };
 
     const schedules = StorageManager.getSchedules();
     schedules.push(newSch);
     StorageManager.saveSchedules(schedules);
-    StorageManager.addLog(`Gán lịch tự động: ${time} - ${action}`, text);
+    StorageManager.addLog(`Gán lịch tự động: ${time} - ${action}`, `${text || ''} (Tự xóa lúc 16:30)`);
 
     renderScheduleTable();
     closeModal();
-    alert(`Đã thêm lịch phát tự động thành công:\n- Giờ phát: ${time}\n- Hiệu lệnh: ${action}\n- Lời AI đọc: "${text || '(Mặc định)'}"`);
+    alert(`Đã thêm lịch phát tự động thành công (Tự động xóa lúc 16:30):\n- Giờ phát: ${time}\n- Hiệu lệnh: ${action}\n- Lời AI đọc: "${text || '(Mặc định)'}"`);
   };
   const navItems = document.querySelectorAll('.mobile-bottom-nav .nav-item');
   navItems.forEach(item => {
@@ -12423,7 +12299,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Mobile add schedule button
   window.addScheduleMobile = function () {
-    return; // Creating new items is disabled in this edition.
     const time = document.getElementById('m-sch-time')?.value;
     const action = document.getElementById('m-sch-act')?.value || 'Thông báo khác';
     const text = (document.getElementById('m-sch-txt')?.value || '').trim();
@@ -12448,17 +12323,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
+    const now = Date.now();
+    const [h, m] = (time || '07:00').split(':').map(Number);
+    const target = new Date(now);
+    target.setHours(h, m, 0, 0);
+    if (target.getTime() <= now) target.setDate(target.getDate() + 1);
+
     schedules.push({
       id: 'sch_' + Date.now(),
       time,
       days: [1,2,3,4,5,6,0],
       action,
       text,
-      on: true
+      on: true,
+      isUserAdded: true,
+      createdAt: now,
+      triggerAt: target.getTime(),
+      expiresAt: now + (24 * 60 * 60 * 1000)
     });
     StorageManager.saveSchedules(schedules);
     renderScheduleTable();
-    alert('Đã thêm lịch phát thành công!');
+    alert('Đã thêm lịch phát thành công! (Tự động xóa lúc 16:30)');
   };
 
   // Text Counter Mobile
@@ -12549,5 +12434,5 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="assets/server-config.js"></script>
 <script src="assets/runtime.js"></script>
 <script src="assets/account.js"></script>
-<script src="mobile-music-timer.js"></script><script src="mobile-ui.js"></script><script src="mobile-speech.js"></script><script src="mobile-schedule.js"></script><script src="temporary-schedules.js"></script><script src="mobile-library.js"></script><script src="mobile-player.js"></script></body>
+<script src="mobile-music-timer.js"></script><script src="mobile-ui.js"></script><script src="mobile-schedule.js"></script><script src="temporary-schedules.js"></script><script src="mobile-library.js"></script><script src="mobile-player.js"></script><script src="mobile-schedule-recordings.js"></script><script src="mobile-icons.js"></script></body>
 </html>

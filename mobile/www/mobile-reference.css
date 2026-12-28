@@ -20,34 +20,35 @@ body { font-family:Arial,'Segoe UI',sans-serif; background:linear-gradient(145de
   border:0!important; overflow:hidden;
 }
 .header .mobile-header {
-  grid-column:1/-1; position:relative; display:block; width:calc(100% + 12px);
-  padding:0; margin:0 -6px 8px -6px; background:transparent; border:0; min-width:0;
-  box-shadow:0 4px 16px rgba(0, 32, 20, 0.45);
+  grid-column:1/-1; position:relative; isolation:isolate; display:grid;
+  grid-template-columns:minmax(0,1.22fr) minmax(0,1fr); gap:8px;
+  align-items:stretch; padding:14px 4px 27px; background:transparent; border:0; min-width:0;
 }
 .header .mobile-header::after {
-  display:none!important;
+  content:""; position:absolute; z-index:-1; left:-12%; right:-12%; bottom:6px; height:46px;
+  border-bottom:4px solid #dce769; border-radius:0 0 60% 45%; transform:rotate(4deg);
+  box-shadow:0 8px 0 #69b92d,0 12px 15px #bfe47780; pointer-events:none;
 }
-.header .mobile-banner-img {
-  display:block;
-  width:100%;
-  height:auto;
-  max-height:280px;
-  object-fit:cover;
-  object-position:top center;
+.header .mobile-brand { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-width:0; align-self:center; text-align:center; }
+.header .mobile-brand-logo { float:none; display:block; width:72px; height:84px; margin:0 auto; object-fit:contain; flex-shrink:0; }
+.header .mobile-brand-text { display:flex; flex-direction:column; gap:6px; min-width:0; width:100%; }
+.header .mobile-header .mobile-center { color:#ffe991; font-size:clamp(16px,4.2vw,23px); line-height:1.22; font-weight:800; text-shadow:0 1px 2px #002f23; margin:0; text-wrap:balance; text-align:center; }
+.header .mobile-header .mobile-slogan { color:#f3edc4; font:400 12px/1.45 Arial,Roboto,'Noto Sans',sans-serif; text-align:center; margin:0; letter-spacing:normal; word-spacing:normal; word-break:normal; overflow-wrap:normal; hyphens:none; }
+.header .mobile-header .mobile-slogan span { display:inline-block; white-space:nowrap; }
+.header .mobile-system-banner {
+  position:relative; display:block; min-width:0; min-height:180px; padding:0;
+  border:0; border-radius:0; clip-path:none; background:none;
 }
-.header .mobile-accessible-content {
-  position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
-  clip:rect(0,0,0,0); white-space:nowrap; border:0;
-}
-.header .mobile-brand { display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.header .mobile-brand-logo { width:72px; height:84px; object-fit:contain; }
-.header .mobile-brand-text { display:flex; flex-direction:column; }
-.header .mobile-header .mobile-center { font-size:18px; font-weight:800; }
-.header .mobile-header .mobile-slogan { font-size:12px; }
-.header .mobile-header .mobile-slogan span { display:inline-block; }
-.header .mobile-system-banner { display:block; }
-.header .mobile-system-banner h1 { font-size:13px; font-weight:800; }
-.header .mobile-system-banner h1 span { display:block; }
+.header .mobile-campus-photo,.header .mobile-campus-frame { position:absolute; inset:0; display:block; width:100%; height:100%; }
+.header .mobile-campus-photo { object-fit:cover; object-position:center; clip-path:url(#mobile-campus-clip); }
+.header .mobile-campus-frame { pointer-events:none; overflow:visible; }
+.header .mobile-system-banner h1 { position:absolute; top:7%; left:18%; right:4%; font-size:clamp(8.5px,2.55vw,13px); line-height:1.35; text-align:center; margin:0; color:#fff; font-weight:800; white-space:normal; text-shadow:0 1px 3px #001f20; }
+.header .mobile-system-banner h1 span { display:block; white-space:nowrap; }
+/* Keep the reference's two-line identity and single-line slogan across WebView font fallbacks. */
+.header .mobile-header .mobile-center { font-family:Arial,sans-serif; font-size:clamp(11.5px,3.6vw,21px); text-wrap:initial; }
+.header .mobile-header .mobile-center span { display:block; white-space:nowrap; }
+.header .mobile-header .mobile-slogan { font-size:clamp(7px,2.15vw,12px); white-space:nowrap; letter-spacing:-0.2px; }
+.header .mobile-header .mobile-slogan span { display:inline; white-space:nowrap; }
 .header .led-box,.header .volume-box {
   box-sizing:border-box; width:auto!important; min-width:0!important; margin:0!important;
   padding:10px 10px!important; background:#003c2ee8!important; border:0!important;

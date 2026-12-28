@@ -18,7 +18,7 @@ function adoptDemoServer(){
   return false;
 }
 adoptDemoServer();
-window.GdqAccount={blocked:!hasValidLocalSession(),authorize,publish,refresh,mountSettings,get revision(){return revision;},get admin(){return session?.user?.role==='admin';}};
+window.GdqAccount={blocked:!hasValidLocalSession(),authorize,publish,refresh,mountSettings,get revision(){return revision;},get admin(){return session?.user?.role==='admin';},get temporaryScheduleOwner(){const s=session?.user?.email||session?.user?.username;if(s)return base+'|'+s;return (base||localStorage.getItem('gdqpan_server')||window.GdqServerConfig?.url||'https://alarm.161.118.248.203.sslip.io')+'|device';}};
 const notify=m=>{for(const id of ['account-status','account-settings-status']){const el=document.getElementById(id);if(el)el.textContent=m;}};
 function mountSettings(container){const panel=settingsPanel;if(panel&&container){if(panel.parentElement!==container)container.prepend(panel);panel.hidden=false;}}
 function parkSettings(){if(window.GdqAccountHost?.settingsContainer){mountSettings(window.GdqAccountHost.settingsContainer());return;}const panel=settingsPanel,parking=document.getElementById('account-parking');if(panel&&parking&&panel.parentElement!==parking){panel.hidden=true;parking.append(panel);}}

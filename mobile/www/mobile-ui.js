@@ -38,7 +38,10 @@
       const [h,m]=s.time.split(':').map(Number);
       for(let day=0;day<=7;day++) {
         const date = new Date(now); date.setDate(date.getDate()+day); date.setHours(h,m,0,0);
-        if(date>now && (!s.days?.length || s.days.includes(date.getDay()))) {occurrences.push({date,s});break;}
+        if(date>now && (!s.days?.length || s.days.includes(date.getDay()))) {
+          if((s.expiresAt || s.isUserAdded) && s.expiresAt && date.getTime() > s.expiresAt) continue;
+          occurrences.push({date,s});break;
+        }
       }
     }
     occurrences.sort((a,b)=>a.date-b.date);
@@ -61,15 +64,30 @@
     if(!window.GdqAccount || window.GdqAccount.blocked||(window.GdqRuntime&&!window.GdqRuntime.allowed())){setStatus('Đăng nhập và đồng bộ để bật lịch.');return;}
     try {
       const accountToken=JSON.parse(localStorage.getItem('gdqpan_session')||'null')?.token;
-      const settings=StorageManager.getSettings(), schedules=[];
-      for(const original of StorageManager.getSchedules()) {
+      const settings=StorageManager.getSettings(), schedules=[],audioWarnings=[];
+      const tempSchedules = (window.GdqTemporarySchedules?.getSchedules ? window.GdqTemporarySchedules.getSchedules() : []);
+      const allOriginals = [...StorageManager.getSchedules(), ...tempSchedules];
+      for(const original of allOriginals) {
         const s={...original, id:String(original.id)};
-          if(s.action==='Thông báo khác'&&!s.text)s.text=StorageManager.getSavedText()||'Thông báo tự động theo thời gian biểu.';
+        delete s.text;
         if(s.on && (s.hasCustomAudio || !AudioEngine.DEFAULT_SOUND_MAP[s.action])) {
           const record = s.hasCustomAudio ? await StorageManager.getScheduleAudio(s.id) : await StorageManager.getCustomAudio(s.action);
+          if(s.hasCustomAudio&&!record?.blob?.size){
+            s.on=false;delete s.nativeFile;schedules.push(s);
+            audioWarnings.push(s.action+' ('+s.time+'): thiếu âm thanh đã ghép');
+            continue;
+          }
           if(record?.blob) {
-            const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(record.blob);});
-            const result=await alarm.saveAudio({id:s.id,data}); s.nativeFile=result.path;
+            try{
+              const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(record.blob);});
+              const result=await alarm.saveAudio({id:s.id,data});
+              if(!result?.path)throw Error('Không nhận được tệp âm thanh Android');
+              s.nativeFile=result.path;
+            }catch(e){
+              if(!s.hasCustomAudio)throw e;
+              s.on=false;delete s.nativeFile;
+              audioWarnings.push(s.action+' ('+s.time+'): '+e.message);
+            }
           }
         } else if(s.on) {
           // Custom action sound overrides bundled audio, just as on desktop.
@@ -85,6 +103,7 @@
       const result=await alarm.sync({schedules,settings,accountToken});
       window.GdqNativeAlarmsActive=result.exact;
       setStatus(!result.exact ? 'Cần cho phép Báo thức chính xác để tự phát khi khóa màn hình.' : !result.notifications ? 'Cần cho phép thông báo để mở màn hình báo thức.' : !result.fullScreen ? 'Cần cho phép màn hình báo thức toàn màn hình để phát khi khóa màn hình.' : `Báo thức chạy nền sẵn sàng · ${result.count} lịch đang bật`);
+      if(audioWarnings.length)setStatus('Chưa bật lịch có lỗi âm thanh: '+audioWarnings.join('; ')+'. Mở lịch, chọn lại bản thu và lưu.');
       if(!result.exact) window.GdqNativeAlarmsActive=false;
       refreshNext();
       return result;
@@ -113,25 +132,33 @@
   }
   function init() {
     const header=document.querySelector('.header');
-    header.insertAdjacentHTML('afterbegin', `<div class="mobile-header" role="banner" aria-label="Trung tâm Giáo dục Quốc phòng và An ninh - ĐHQG-HCM | Hệ thống truyền thông số">
-      <img class="mobile-banner-img" src="assets/banner_gdqpan.png" alt="Hệ thống truyền thông số - Trung tâm Giáo dục Quốc phòng và An ninh - ĐHQG-HCM">
-      <div class="mobile-accessible-content" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
-        <div class="mobile-brand">
-          <img class="mobile-brand-logo" src="assets/logo_gdqpan.png" alt="Logo GDQPAN">
-          <div class="mobile-brand-text">
-            <h2 class="mobile-center">TRUNG TÂM GIÁO DỤC QUỐC PHÒNG VÀ AN NINH</h2>
-            <small class="mobile-slogan"><span>Đoàn kết -</span> <span>Kỷ cương -</span> <span>Chất lượng -</span> <span>Tiên phong</span></small>
-          </div>
-        </div>
-        <div class="mobile-system-banner">
-          <h1><span>HỆ THỐNG</span> <span>TRUYỀN THÔNG SỐ</span></h1>
-        </div>
+    // A shared outline clips the photo and draws its complete curved border.
+    const campusShape = 'M .245 .06 C .45 .035 .75 .015 .955 .01 Q .995 .01 .995 .055 L .995 .89 Q .995 .92 .957 .932 L .365 .99 Q .295 .993 .26 .935 L .055 .625 Q .025 .582 .043 .526 L .135 .17 Q .16 .075 .245 .06 Z';
+    header.insertAdjacentHTML('afterbegin', `<div class="mobile-header">
+      <div class="mobile-brand">
+        <img class="mobile-brand-logo" src="assets/logo_gdqpan.png" alt="Logo GDQPAN">
+        <div class="mobile-brand-text"><h2 class="mobile-center"><span>TRUNG TÂM GIÁO DỤC</span><span>QUỐC PHÒNG AN NINH</span></h2><small class="mobile-slogan"><span>Đoàn kết -</span> <span>Kỷ cương -</span> <span>Chất lượng -</span> <span>Tiên phong</span></small></div>
+      </div>
+      <div class="mobile-system-banner">
+        <img class="mobile-campus-photo" src="assets/banner_campus.jpg" alt="">
+        <svg class="mobile-campus-frame" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="mobile-campus-clip" clipPathUnits="objectBoundingBox"><path d="${campusShape}"/></clipPath>
+            <linearGradient id="mobile-campus-shade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#003d30" stop-opacity=".9"/>
+              <stop offset=".38" stop-color="#003d30" stop-opacity=".08"/>
+              <stop offset="1" stop-color="#00372c" stop-opacity=".94"/>
+            </linearGradient>
+          </defs>
+          <path d="${campusShape}" fill="url(#mobile-campus-shade)" stroke="#a7da68" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <h1><span>HỆ THỐNG</span> <span>TRUYỀN THÔNG SỐ</span></h1>
       </div>
     </div>`);
     const panels=[...document.querySelectorAll('.main > .grid-top > .panel, .main > .grid-bottom > .panel')];
     panels.forEach((panel,i)=>panel.dataset.mobilePage=i<3?'daily':i===3?'audio':i===4?'studio':'schedule');
     const main=document.querySelector('.main');
-    main.insertAdjacentHTML('afterbegin', '<h2 class="mobile-page-heading" id="mobile-heading" tabindex="-1">Trang chủ</h2><section class="mobile-home" data-mobile-page="home"><div class="mobile-next"><small>LỊCH PHÁT TIẾP THEO</small><strong id="mobile-next-time">—</strong><p id="mobile-next-name"></p><p id="mobile-next-count"></p></div><div class="mobile-quick"><button data-go="daily"><span>📢</span>Hiệu lệnh</button><button data-go="audio"><span>🎵</span>Nhạc &amp; VTV</button><button data-go="audio" data-record="true"><span>🎙</span>Thu &amp; ghép âm</button><button data-go="schedule"><span>📅</span>Lịch phát</button></div><p class="mobile-help">Điều khiển âm thanh và giọng đọc theo chức năng. Nội dung đang phát luôn có nút Dừng phía dưới màn hình.</p></section>');
+    main.insertAdjacentHTML('afterbegin', '<h2 class="mobile-page-heading" id="mobile-heading" tabindex="-1">Trang chủ</h2><section class="mobile-home" data-mobile-page="home"><div class="mobile-next"><small>LỊCH PHÁT TIẾP THEO</small><strong id="mobile-next-time">—</strong><p id="mobile-next-name"></p><p id="mobile-next-count"></p></div><div class="mobile-quick"><button data-go="daily"><span>📢</span>Hiệu lệnh</button><button data-go="audio"><span>🎵</span>Nhạc &amp; VTV</button><button data-go="audio" data-record="true"><span>🎙</span>Thu &amp; ghép âm</button><button data-go="schedule"><span>📅</span>Lịch phát</button></div><p class="mobile-help">Điều khiển âm thanh theo chức năng. Nội dung đang phát luôn có nút Dừng phía dưới màn hình.</p></section>');
     const footer=document.querySelector('.footerbar');footer.dataset.mobilePage='more';main.appendChild(footer);
     footer.insertAdjacentHTML('beforebegin','<section class="mobile-native-card" data-mobile-page="more"><h2>Báo thức khi khóa màn hình</h2><p id="native-alarm-status"></p><button id="native-permission-btn">Cấp quyền báo thức</button></section>');
     setStatus(native?'Đang kiểm tra quyền và đồng bộ lịch…':'Bản xem thử trên web phát lịch khi trang đang mở. Báo thức chạy nền có trong ứng dụng Android.');
@@ -139,8 +166,6 @@
     document.querySelector('.mobile-native-card').insertAdjacentHTML('beforeend','<label><input id="mobile-auto-play" type="checkbox"> Tự động phát lịch</label>');
     const auto=document.getElementById('mobile-auto-play');auto.checked=StorageManager.getSettings().autoPlay!==false;
     auto.onchange=()=>{StorageManager.saveSettings({...StorageManager.getSettings(),autoPlay:auto.checked});refreshNext();};
-    document.querySelector('.mobile-native-card').insertAdjacentHTML('beforeend','<label>Giọng thu sẵn <select id="mobile-voice-region">'+[['bac_nu','Bắc · Nữ'],['bac_nam','Bắc · Nam'],['trung_nu','Trung · Nữ'],['trung_nam','Trung · Nam'],['nam_nu','Nam · Nữ'],['nam_nam','Nam · Nam']].map(([value,name])=>`<option value="${value}">${name}</option>`).join('')+'</select></label>');
-    const region=document.getElementById('mobile-voice-region');region.value=StorageManager.getSettings().region||'bac_nu';region.onchange=()=>StorageManager.saveSettings({...StorageManager.getSettings(),region:region.value});
     document.getElementById('sch-custom-file-row').insertAdjacentHTML('beforebegin','<fieldset class="mobile-days"><legend>Ngày phát</legend>'+[[1,'T2'],[2,'T3'],[3,'T4'],[4,'T5'],[5,'T6'],[6,'T7'],[0,'CN']].map(([d,label])=>`<label><input type="checkbox" value="${d}" checked> ${label}</label>`).join('')+'</fieldset>');
     const setDays=days=>document.querySelectorAll('.mobile-days input').forEach(el=>el.checked=!days?.length||days.includes(Number(el.value)));
     const originalEdit=window.editSchedule;

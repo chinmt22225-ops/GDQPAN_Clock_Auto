@@ -23,7 +23,7 @@ function adoptDemoServer(){
   return false;
 }
 adoptDemoServer();
-window.GdqAccount={blocked:!hasValidLocalSession(),authorize,publish,refresh,mountSettings,get temporaryScheduleOwner(){return session?.user?.email ? base+'|'+session.user.email : null;},get revision(){return revision;},get admin(){return session?.user?.role==='admin';}};
+window.GdqAccount={blocked:!hasValidLocalSession(),authorize,publish,refresh,mountSettings,get temporaryScheduleOwner(){const s=session?.user?.email||session?.user?.username;if(s)return base+'|'+s;return (base||localStorage.getItem('gdqpan_server')||window.GdqServerConfig?.url||'https://alarm.161.118.248.203.sslip.io')+'|device';},get revision(){return revision;},get admin(){return session?.user?.role==='admin';}};
 const notify=m=>{for(const id of ['account-status','account-settings-status']){const el=document.getElementById(id);if(el)el.textContent=m;}};
 function mountSettings(container){const panel=settingsPanel;if(panel&&container){if(panel.parentElement!==container)container.prepend(panel);panel.hidden=false;}}
 function parkSettings(){if(window.GdqAccountHost?.settingsContainer){mountSettings(window.GdqAccountHost.settingsContainer());return;}const panel=settingsPanel,parking=document.getElementById('account-parking');if(panel&&parking&&panel.parentElement!==parking){panel.hidden=true;parking.append(panel);}}
@@ -124,14 +124,40 @@ async function refresh(opts={}){
   }
   await backupOriginal();
   current();
+  // A device-local recording composition must survive foreground/server refresh.
+  // Only retain it within an already authenticated background session; a new
+  // login must never inherit another account's local overrides.
+  const localCompositions=[];
+  if(background){
+    const local=StorageManager.getSchedules(),database=await rawDB();
+    try{
+      const records=await new Promise((resolve,reject)=>{const request=database.transaction('schedule_audio','readonly').objectStore('schedule_audio').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+      for(const record of records){
+        const schedule=local.find(s=>String(s.id)===String(record.scheduleId));
+        if(schedule?.hasCustomAudio&&record.blob?.size)
+          localCompositions.push({schedule,file:{kind:'schedule_audio',key:String(record.scheduleId),name:record.fileName||'custom_audio.wav',blob:record.blob}});
+      }
+    }finally{database.close();}
+    current();
+  }
   for(const f of data.files.filter(f=>f.kind!=='studio')){const id=base+'|'+f.id;if(!await cache('files',id))await cache('files',null,{id,blob:await api('/files/'+f.id,'GET',null,true)});files.push({...f,blob:(await cache('files',id)).blob});}
   // Download every referenced file before replacing the active local dataset.
   current();applying=true;applyOwner=epoch;
   try{
-    await applyFiles(files);
+    // Explicit server audio for the same ID remains authoritative. Otherwise
+    // preserve the saved local composition instead of clearing it as stale.
+    const sharedAudioIds=new Set(files.filter(f=>f.kind==='schedule_audio').map(f=>String(f.key)));
+    const retained=localCompositions.filter(item=>!sharedAudioIds.has(String(item.schedule.id)));
+    await applyFiles([...files,...retained.map(item=>item.file)]);
     current();
-    if(Array.isArray(data.schedules) && data.schedules.length > 0){
-      StorageManager.saveSchedules(data.schedules);
+    if(data.schedules.length>0||retained.length){
+      const next=data.schedules.length?[...data.schedules]:StorageManager.getSchedules();
+      for(const item of retained){
+        const index=next.findIndex(s=>String(s.id)===String(item.schedule.id));
+        if(index>=0)next[index]={...next[index],hasCustomAudio:true,customAudioName:item.file.name};
+        else next.push({...item.schedule,hasCustomAudio:true,customAudioName:item.file.name});
+      }
+      StorageManager.saveSchedules(next);
     }
     localStorage.setItem('gdqpan_schedules_v3', JSON.stringify(data.schedules || []));
     for(const [key,value]of[['gdqpan_settings_v2',data.settings],['gdqpan_custom_actions_v2',data.customActions],['gdqpan_disabled_actions_v2',data.disabledActions]])localStorage.setItem(key,JSON.stringify(value));
@@ -283,7 +309,7 @@ async function init(){
       const result=await api('/auth/register','POST',credentials);showMode('waiting');notify(result.message);return;
     }
     const loginEpoch=++syncEpoch;session=null;ready=false;revision=0;window.GdqAccount.blocked=true;localStorage.removeItem('gdqpan_session');await nativeSession();
-    const result=await api('/auth/login','POST',{...credentials,device:{name:native?'Android':window.electronAPI?'Desktop':'Web xem thử',platform:native?'android':window.electronAPI?'desktop':'web',version:'1.4.12'}});
+    const result=await api('/auth/login','POST',{...credentials,device:{name:native?'Android':window.electronAPI?'Desktop':'Web xem thử',platform:native?'android':window.electronAPI?'desktop':'web',version:'1.4.17'}});
     if(syncEpoch!==loginEpoch)throw Error('Phiên đã thay đổi; yêu cầu đăng nhập cũ đã hủy.');
     session=result;
     localStorage.setItem('gdqpan_session',JSON.stringify(session));

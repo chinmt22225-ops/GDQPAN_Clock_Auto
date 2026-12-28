@@ -3852,39 +3852,89 @@ const StorageManager = (function () {
     return (a.action || '').localeCompare(b.action || '');
   }
 
+  const DEFAULT_K471_SCHEDULES = Object.freeze([
+    { id: 'sch_1', time: '05:30', days: [1,2,3,4,5,6,0], action: 'Báo thức', text: 'Thông báo. Toàn đơn vị thức dậy, chuẩn bị thể dục sáng.', on: true },
+    { id: 'sch_2', time: '06:15', days: [1,2,3,4,5,6,0], action: 'Ăn', text: 'Thông báo. Đã đến giờ ăn sáng.', on: true },
+    { id: 'sch_3', time: '07:00', days: [1,2,3,4,5,6,0], action: 'Quốc ca không lời', text: 'Nghiêm! Chào cờ, chào! Quốc ca!', on: true },
+    { id: 'sch_4', time: '08:00', days: [1,2,3,4,5,6,0], action: 'Quốc ca không lời', text: 'Toàn trung tâm bắt đầu giờ học tập và huấn luyện quân sự.', on: true },
+    { id: 'sch_5', time: '11:15', days: [1,2,3,4,5,6,0], action: 'Ăn', text: 'Thông báo. Đã đến giờ ăn trưa.', on: true },
+    { id: 'sch_6', time: '11:45', days: [1,2,3,4,5,6,0], action: 'Ngủ', text: 'Thông báo. Đã đến giờ nghỉ trưa.', on: true },
+    { id: 'sch_7', time: '13:30', days: [1,2,3,4,5,6,0], action: 'Tập hợp', text: 'Thông báo. Đã đến giờ tập hợp học tập buổi chiều.', on: true },
+    { id: 'sch_8', time: '17:30', days: [1,2,3,4,5,6,0], action: 'Ăn', text: 'Thông báo. Đã đến giờ ăn chiều.', on: true },
+    { id: 'sch_9', time: '21:00', days: [1,2,3,4,5,6,0], action: 'Điểm danh', text: 'Thông báo. Toàn trung tâm thực hiện chế độ điểm danh tối.', on: true },
+    { id: 'sch_10', time: '21:30', days: [1,2,3,4,5,6,0], action: 'Ngủ', text: 'Thông báo. Đã đến giờ tắt đèn đi ngủ. Toàn thể sinh viên nghiêm túc chấp hành.', on: true }
+  ]);
+
   function getSchedules() {
     try {
       const raw = localStorage.getItem(KEY_SCHEDULES);
+      let parsed = null;
       if (raw !== null) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed.sort(compareScheduleTimes);
+        try {
+          const val = JSON.parse(raw);
+          if (Array.isArray(val) && val.length > 0) {
+            parsed = val;
+          }
+        } catch {}
+      }
+
+      if (!parsed || parsed.length === 0) {
+        const list = DEFAULT_K471_SCHEDULES.map(s => ({ ...s }));
+        localStorage.setItem(KEY_SCHEDULES, JSON.stringify(list));
+        return list.sort(compareScheduleTimes);
+      }
+
+      const now = Date.now();
+      const fixedIds = new Set(DEFAULT_K471_SCHEDULES.map(f => f.id));
+      let modified = false;
+
+      // 1. Tự động loại bỏ các lịch do người dùng thêm mà đã quá hạn 24 tiếng (expiresAt <= now)
+      parsed = parsed.filter(s => {
+        if (fixedIds.has(s.id)) return true; // Lịch cố định web: giữ nguyên permanent
+        if (s.expiresAt && s.expiresAt <= now) {
+          modified = true;
+          return false;
+        }
+        return true;
+      });
+
+      // 2. Bảo toàn đầy đủ 10 lịch cố định mặc định (permanent)
+      DEFAULT_K471_SCHEDULES.forEach(fixed => {
+        const existing = parsed.find(s => s.id === fixed.id);
+        if (!existing) {
+          parsed.push({ ...fixed });
+          modified = true;
+        }
+      });
+
+      if (modified) {
+        localStorage.setItem(KEY_SCHEDULES, JSON.stringify(parsed));
+        if (typeof renderScheduleTable === 'function') {
+          try { renderScheduleTable(); } catch (e) {}
         }
       }
-      const list = [
-        { id: 'sch_1', time: '05:30', days: [1,2,3,4,5,6,0], action: 'Báo thức', text: 'Thông báo. Toàn đơn vị thức dậy, chuẩn bị thể dục sáng.', on: true },
-        { id: 'sch_2', time: '06:15', days: [1,2,3,4,5,6,0], action: 'Ăn', text: 'Thông báo. Đã đến giờ ăn sáng.', on: true },
-        { id: 'sch_3', time: '07:00', days: [1,2,3,4,5,6,0], action: 'Quốc ca không lời', text: 'Nghiêm! Chào cờ, chào! Quốc ca!', on: true },
-        { id: 'sch_4', time: '08:00', days: [1,2,3,4,5,6,0], action: 'Quốc ca không lời', text: 'Toàn trung tâm bắt đầu giờ học tập và huấn luyện quân sự.', on: true },
-        { id: 'sch_5', time: '11:15', days: [1,2,3,4,5,6,0], action: 'Ăn', text: 'Thông báo. Đã đến giờ ăn trưa.', on: true },
-        { id: 'sch_6', time: '11:45', days: [1,2,3,4,5,6,0], action: 'Ngủ', text: 'Thông báo. Đã đến giờ nghỉ trưa.', on: true },
-        { id: 'sch_7', time: '13:30', days: [1,2,3,4,5,6,0], action: 'Tập hợp', text: 'Thông báo. Đã đến giờ tập hợp học tập buổi chiều.', on: true },
-        { id: 'sch_8', time: '17:30', days: [1,2,3,4,5,6,0], action: 'Ăn', text: 'Thông báo. Đã đến giờ ăn chiều.', on: true },
-        { id: 'sch_9', time: '21:00', days: [1,2,3,4,5,6,0], action: 'Điểm danh', text: 'Thông báo. Toàn trung tâm thực hiện chế độ điểm danh tối.', on: true },
-        { id: 'sch_10', time: '21:30', days: [1,2,3,4,5,6,0], action: 'Ngủ', text: 'Thông báo. Đã đến giờ tắt đèn đi ngủ. Toàn thể sinh viên nghiêm túc chấp hành.', on: true }
-      ];
-      localStorage.setItem(KEY_SCHEDULES, JSON.stringify(list));
-      return list.sort(compareScheduleTimes);
+      return parsed.sort(compareScheduleTimes);
     } catch (e) {
-      return [];
+      return DEFAULT_K471_SCHEDULES.map(s => ({ ...s })).sort(compareScheduleTimes);
     }
   }
 
   function saveSchedules(schedules) {
-    if (Array.isArray(schedules)) {
-      schedules.sort(compareScheduleTimes);
+    let list = Array.isArray(schedules) ? [...schedules] : [];
+    const fixedIds = new Set(DEFAULT_K471_SCHEDULES.map(f => f.id));
+    const now = Date.now();
+    list = list.filter(s => fixedIds.has(s.id) || !s.expiresAt || s.expiresAt > now);
+    if (list.length === 0) {
+      list = DEFAULT_K471_SCHEDULES.map(s => ({ ...s }));
+    } else {
+      DEFAULT_K471_SCHEDULES.forEach(fixed => {
+        if (!list.some(s => s.id === fixed.id)) {
+          list.push({ ...fixed });
+        }
+      });
     }
-    localStorage.setItem(KEY_SCHEDULES, JSON.stringify(schedules));
+    list.sort(compareScheduleTimes);
+    localStorage.setItem(KEY_SCHEDULES, JSON.stringify(list));
   }
 
   function getSavedText() {
@@ -4082,6 +4132,7 @@ const StorageManager = (function () {
     saveSong,
     getAllSongs,
     deleteSong,
+    DEFAULT_K471_SCHEDULES,
     getSchedules,
     saveSchedules,
     compareScheduleTimes,
@@ -10837,13 +10888,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           tr.style.backgroundColor = '#e6fcf5';
         }
         const customBadge = s.hasCustomAudio ? `<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:10.5px;margin-left:5px;background:#e0f2fe;color:#0369a1;font-weight:700;" title="Phát tệp nhạc riêng từ máy tính">🎵 ${escapeHtml(s.customAudioName || 'Tệp từ máy')}</span>` : '';
+        const expireBadge = (s.expiresAt || s.isUserAdded) ? `<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;margin-left:5px;background:#fef3c7;color:#92400e;font-weight:700;" title="Lịch tự thêm sẽ tự động xóa sau 24 giờ">⏳ Tự xóa sau 24h</span>` : '';
         tr.innerHTML = `
           <td data-label="Chọn" style="text-align:center;"><input type="checkbox" class="sch-check-item" value="${escapeHtml(s.id)}" onchange="updateScheduleSelectionUI()"></td>
           <td data-label="STT" style="text-align:center;font-weight:700;">${idx + 1}</td>
           <td data-label="Thời gian" style="font-weight:800;color:var(--primary);cursor:pointer;white-space:nowrap;" title="Nhấp vào đây để đổi giờ phát nhanh (Dùng nút Xóa ở cột Thao tác nếu muốn xóa lịch)" onclick="quickEditScheduleTime(${escapeJsAttr(s.id)})">
             ${escapeHtml(s.time)} <span style="font-size:10px;opacity:0.65;margin-left:2px;">✏️</span>
           </td>
-          <td data-label="Nội dung"><b>${escapeHtml(s.action)}</b>${customBadge}${s.text ? `<br><small style="color:#666;">"${escapeHtml(s.text)}"</small>` : ''}</td>
+          <td data-label="Nội dung"><b>${escapeHtml(s.action)}</b>${customBadge}${expireBadge}${s.text ? `<br><small style="color:#666;">"${escapeHtml(s.text)}"</small>` : ''}</td>
           <td data-label="Trạng thái" style="text-align:center;">
             <label class="switch-toggle">
               <input type="checkbox" ${s.on !== false ? 'checked' : ''} onchange="toggleSchedule(${escapeJsAttr(s.id)})">
@@ -10867,14 +10919,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         mBody.innerHTML = '<div style="text-align:center;color:#888;padding:12px;">Chưa có lịch phát nào.</div>';
       }
       schedules.forEach((s, idx) => {
+        const expireTag = (s.expiresAt || s.isUserAdded) ? ' · ⏳ Tự xóa sau 24h' : '';
         const div = document.createElement('div');
         div.className = 'sheet-action-item';
         div.innerHTML = `
           <div class="sheet-action-info" style="cursor:pointer;" onclick="quickEditScheduleTime(${escapeJsAttr(s.id)})" title="Nhấp vào đây để đổi giờ phát nhanh (Dùng nút Xóa nếu muốn xóa lịch)">
             <span class="sheet-action-icon">🕒</span>
             <div>
-              <div class="sheet-action-title">${escapeHtml(s.time)} - ${escapeHtml(s.action)}${s.hasCustomAudio ? ` [🎵 ${escapeHtml(s.customAudioName || 'Tệp riêng')}]` : ''} ✏️</div>
-              <small style="color:#666;">${escapeHtml(s.text || 'Lệnh mặc định')}</small>
+              <div class="sheet-action-title">${escapeHtml(s.time)} - ${escapeHtml(s.action)}${s.hasCustomAudio ? ` [🎵 ${escapeHtml(s.customAudioName || 'Tệp riêng')}]` : ''}${s.expiresAt || s.isUserAdded ? ' ⏳' : ''} ✏️</div>
+              <small style="color:#666;">${escapeHtml(s.text || 'Lệnh mặc định')}${expireTag}</small>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
@@ -11176,6 +11229,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         target.time = time;
         target.action = action;
         target.text = text;
+        const isFixed = StorageManager.DEFAULT_K471_SCHEDULES.some(f => f.id === target.id);
+        if (!isFixed) {
+          const now = Date.now();
+          const [h, m] = (time || '07:00').split(':').map(Number);
+          const tDate = new Date(now);
+          tDate.setHours(h, m, 0, 0);
+          if (tDate.getTime() <= now) tDate.setDate(tDate.getDate() + 1);
+          target.isUserAdded = true;
+          target.createdAt = now;
+          target.triggerAt = tDate.getTime();
+          target.expiresAt = now + (24 * 60 * 60 * 1000);
+        }
         if (currentSchAudioFile) {
           await StorageManager.saveScheduleAudio(editingScheduleId, currentSchAudioFile, currentSchAudioFile.name);
           target.hasCustomAudio = true;
@@ -11198,15 +11263,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         timeInput.style.pointerEvents = 'auto';
       }
     } else {
-      // Thêm lịch mới
+      // Thêm lịch mới (Lịch do người dùng thêm: tự xóa sau 24 tiếng)
       const newId = 'sch_' + Date.now();
+      const now = Date.now();
+      const [h, m] = (time || '07:00').split(':').map(Number);
+      const target = new Date(now);
+      target.setHours(h, m, 0, 0);
+      if (target.getTime() <= now) target.setDate(target.getDate() + 1);
       const newSchedule = {
         id: newId,
         time,
         days: [1, 2, 3, 4, 5, 6, 0],
         action,
         text,
-        on: true
+        on: true,
+        isUserAdded: true,
+        createdAt: now,
+        triggerAt: target.getTime(),
+        expiresAt: now + (24 * 60 * 60 * 1000)
       };
       if (currentSchAudioFile) {
         await StorageManager.saveScheduleAudio(newId, currentSchAudioFile, currentSchAudioFile.name);
@@ -11217,11 +11291,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       StorageManager.saveSchedules(schedules);
       handleClearSchAudioFile();
       renderScheduleTable();
-      StorageManager.addLog(`Thêm lịch phát tự động: ${action}`, `Giờ: ${time}`);
+      StorageManager.addLog(`Thêm lịch phát tự động: ${action}`, `Giờ: ${time} (Tự động xóa sau 24h)`);
       if (textInput) textInput.value = '';
       if (customNameInput) { customNameInput.value = ''; customNameInput.style.display = 'none'; }
       if (actionSelect) actionSelect.selectedIndex = 0;
-      window.showToast(`✓ Đã thêm lịch phát "${action}" (${time}) thành công!`, 'success', 3000);
+      window.showToast(`✓ Đã thêm lịch phát "${action}" (${time}) thành công! (Tự xóa sau 24h)`, 'success', 3000);
       if (timeInput) {
         timeInput.disabled = false;
         timeInput.readOnly = false;
@@ -12249,6 +12323,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
+    const now = Date.now();
+    const [h, m] = (time || '07:00').split(':').map(Number);
+    const target = new Date(now);
+    target.setHours(h, m, 0, 0);
+    if (target.getTime() <= now) target.setDate(target.getDate() + 1);
+
     const newSch = {
       id: 'sch_' + Date.now(),
       time: time,
@@ -12256,17 +12336,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       text: text,
       on: true,
       hasCustomAudio: false,
-      customAudioName: ''
+      customAudioName: '',
+      isUserAdded: true,
+      createdAt: now,
+      triggerAt: target.getTime(),
+      expiresAt: now + (24 * 60 * 60 * 1000)
     };
 
     const schedules = StorageManager.getSchedules();
     schedules.push(newSch);
     StorageManager.saveSchedules(schedules);
-    StorageManager.addLog(`Gán lịch tự động: ${time} - ${action}`, text);
+    StorageManager.addLog(`Gán lịch tự động: ${time} - ${action}`, `${text || ''} (Tự xóa sau 24h)`);
 
     renderScheduleTable();
     closeModal();
-    alert(`Đã thêm lịch phát tự động thành công:\n- Giờ phát: ${time}\n- Hiệu lệnh: ${action}\n- Lời AI đọc: "${text || '(Mặc định)'}"`);
+    alert(`Đã thêm lịch phát tự động thành công (Tự động xóa sau 24 giờ):\n- Giờ phát: ${time}\n- Hiệu lệnh: ${action}\n- Lời AI đọc: "${text || '(Mặc định)'}"`);
   };
   const navItems = document.querySelectorAll('.mobile-bottom-nav .nav-item');
   navItems.forEach(item => {
@@ -12316,17 +12400,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
+    const now = Date.now();
+    const [h, m] = (time || '07:00').split(':').map(Number);
+    const target = new Date(now);
+    target.setHours(h, m, 0, 0);
+    if (target.getTime() <= now) target.setDate(target.getDate() + 1);
+
     schedules.push({
       id: 'sch_' + Date.now(),
       time,
       days: [1,2,3,4,5,6,0],
       action,
       text,
-      on: true
+      on: true,
+      isUserAdded: true,
+      createdAt: now,
+      triggerAt: target.getTime(),
+      expiresAt: now + (24 * 60 * 60 * 1000)
     });
     StorageManager.saveSchedules(schedules);
     renderScheduleTable();
-    alert('Đã thêm lịch phát thành công!');
+    alert('Đã thêm lịch phát thành công! (Tự động xóa sau 24 giờ)');
   };
 
   // Text Counter Mobile

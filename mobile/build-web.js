@@ -112,3 +112,4 @@ fs.mkdirSync(path.join(www,'config'),{recursive:true});
 for(const name of ['settings.json','vtv-stream.json']) fs.copyFileSync(path.join(root,'config',name),path.join(www,'config',name));
 // Keep the existing packaged audio selection; do not duplicate multi-GB source videos.
 console.log('Built mobile web from desktop engine with mobile UI and native alarm integration.');
+require('./apply-1.4.17-update.cjs')(www);

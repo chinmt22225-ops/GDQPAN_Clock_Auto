@@ -21,6 +21,19 @@
     }
     function refresh() {
       pending = false;
+      const state = AudioEngine.getCurrentPlaybackState();
+      const info = AudioEngine.getPlaybackInfo();
+      audioActive = (state === 'playing' || state === 'paused') && info.kind === 'html5';
+      // A late VTV/recording callback can hide the bar while the file still plays.
+      // Reconcile from the engine, including playback begun before this adapter.
+      if (audioActive && !bar.dataset.nativePlaying) {
+        // Reconcile the seek UI too, even if WebView missed a media time event.
+        window.GdqPlaybackUI?.refresh(info);
+        if (bar.style.display !== 'flex') bar.style.display = 'flex';
+        const title = document.getElementById('playback-title');
+        if (info.title && title.textContent !== info.title) title.textContent = info.title;
+        window.setPauseButtonState?.(state);
+      }
       const source = bar.dataset.nativePlaying ? 'alarm' : audioActive ? 'audio' :
         (window.currentMusicMode === 'vtv' || window.isVtvPlaying) ? 'live' : 'speech';
       if (bar.dataset.mobileSource !== source) bar.dataset.mobileSource = source;
@@ -37,7 +50,7 @@
       const canSeek = source === 'audio' && !slider.disabled;
       const message = source === 'alarm' ? 'Báo thức đang phát · Dùng nút Dừng để kết thúc' :
         source === 'live' ? 'Phát trực tiếp · Không hỗ trợ tua' :
-        source === 'audio' ? 'Đang tải thời lượng âm thanh…' : 'Nguồn âm thanh này không hỗ trợ tua';
+        source === 'audio' ? (canSeek ? '' : 'Đang tải thời lượng âm thanh…') : 'Nguồn âm thanh này không hỗ trợ tua';
       hint.hidden = canSeek;
       if (hint.textContent !== message) hint.textContent = message;
       if (source === 'alarm') pause.disabled = true;
@@ -48,7 +61,7 @@
       if (!pending) { pending = true; requestAnimationFrame(refresh); }
     }
     AudioEngine.onPlaybackChange((status, title, trackId) => {
-      audioActive = !!trackId && (status === 'playing' || status === 'paused');
+      audioActive = status === 'playing' || status === 'paused';
       if (audioActive && !bar.dataset.nativePlaying) {
         if (window.isVtvPlaying) window.pauseVtvPopoutStream?.();
         window.currentMusicMode = 'music';
@@ -64,6 +77,8 @@
     }
     window.addEventListener('resize', schedule);
     window.visualViewport?.addEventListener('resize', schedule);
+    document.addEventListener('visibilitychange', schedule);
+    setInterval(schedule, 500);
     // Ensure pause/resume always targets an active audio file after leaving video.
     const toggle = window.handleTogglePausePlayback;
     window.handleTogglePausePlayback = function (...args) {

@@ -4,7 +4,6 @@ import android.app.*;
 import android.content.Intent;
 import android.media.*;
 import android.os.*;
-import android.speech.tts.*;
 import org.json.JSONObject;
 import java.io.*;
 import java.util.*;
@@ -16,9 +15,7 @@ public class AlarmPlaybackService extends Service {
     private final ArrayDeque<JSONObject> queue = new ArrayDeque<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaPlayer player;
-    private TextToSpeech tts;
-    private boolean ttsReady = false, ttsFailed = false, active = false;
-    private Runnable waitingSpeech;
+    private boolean active = false;
     private AudioManager audioManager;
     private AudioFocusRequest focusRequest;
     private PowerManager.WakeLock wakeLock;
@@ -40,37 +37,6 @@ public class AlarmPlaybackService extends Service {
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         wakeLock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GDQPAN:AlarmPlayback");
         wakeLock.acquire(15 * 60 * 1000L);
-        tts = new TextToSpeech(this, status -> {
-            ttsReady = status == TextToSpeech.SUCCESS;
-            ttsFailed = !ttsReady;
-            if (ttsReady) {
-                ttsFailed = tts.setLanguage(new Locale("vi", "VN")) < 0;
-                ttsReady = !ttsFailed;
-                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    public void onStart(String id) {}
-                    public void onDone(String id) {
-                        handler.post(() -> {
-                            if (id.equals("alarm-" + generation)) {
-                                finishSpeech();
-                            }
-                        });
-                    }
-                    public void onError(String id) {
-                        handler.post(() -> {
-                            if (id.equals("alarm-" + generation)) {
-                                AlarmStore.log(AlarmPlaybackService.this, "Lỗi giọng đọc", currentTitle);
-                                finishSpeech();
-                            }
-                        });
-                    }
-                });
-            }
-            if (waitingSpeech != null) {
-                Runnable r = waitingSpeech;
-                waitingSpeech = null;
-                r.run();
-            }
-        });
     }
 
     @Override
@@ -204,20 +170,11 @@ public class AlarmPlaybackService extends Service {
             }
         }, 10 * 60 * 1000L);
 
-        // Bước 1: Phát âm hiệu kèn/chuông mở đầu
+        // Phát âm thanh theo đúng độ dài của tệp rồi tự động dừng (không loop, không đọc AI)
         String file = current.optString("nativeFile", "");
         if (file.isEmpty()) file = defaultSound(currentTitle);
 
-        final String textToSpeak = current.optString("text", "").trim();
-        playFile(file, () -> {
-            // Bước 2: Đọc giọng nói thông báo nếu có nội dung
-            if (!textToSpeak.isEmpty()) {
-                speakText(textToSpeak);
-            } else {
-                // Nếu không có nội dung đọc, chuyển thẳng sang Bước 3: Lặp chuông liên tục
-                playLoopingAlarm();
-            }
-        });
+        playFile(file, this::finishCurrent);
     }
 
     private String defaultSound(String action) {
@@ -305,119 +262,6 @@ public class AlarmPlaybackService extends Service {
         }
     }
 
-    private void speakText(String text) {
-        if (text.trim().isEmpty()) {
-            playLoopingAlarm();
-            return;
-        }
-        String region = AlarmStore.settings(this).optString("region", "bac_nu");
-        String phrase = phraseKey(text);
-        String path = "Sound/ai_voices/" + phrase + "_" + region + ".mp3";
-        if (!phrase.isEmpty()) {
-            try (InputStream check = getAssets().open("public/" + path)) {
-                playFile(path, this::finishSpeech);
-                return;
-            } catch (IOException ignored) {}
-        }
-        final int token = generation;
-        Runnable speech = () -> {
-            if (token != generation) return;
-            if (ttsFailed) {
-                AlarmStore.log(this, "Thiếu giọng đọc tiếng Việt", text);
-                playLoopingAlarm();
-                return;
-            }
-            tts.setSpeechRate((float) AlarmStore.settings(this).optDouble("rate", 1));
-            Bundle params = new Bundle();
-            params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, (float) AlarmStore.settings(this).optDouble("volume", 0.9));
-            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, "alarm-" + token) == TextToSpeech.ERROR) {
-                AlarmStore.log(this, "Không thể đọc thông báo", text);
-                playLoopingAlarm();
-            }
-        };
-        if (ttsReady || ttsFailed) {
-            speech.run();
-        } else {
-            waitingSpeech = speech;
-            handler.postDelayed(() -> {
-                if (waitingSpeech == speech) {
-                    waitingSpeech = null;
-                    AlarmStore.log(this, "Giọng đọc không khởi tạo được", text);
-                    playLoopingAlarm();
-                }
-            }, 8000);
-        }
-    }
-
-    // Bước 3: Sau khi đọc xong thông báo, chuyển sang chế độ reo chuông lặp lại liên tục giống báo thức điện thoại
-    private void finishSpeech() {
-        playLoopingAlarm();
-    }
-
-    private void playLoopingAlarm() {
-        final int token = generation;
-        if (!active || token != generation) return;
-        AlarmStore.log(this, "Reo chuông báo thức liên tục", currentTitle);
-        String alarmSound = "Sound/báo thức.mp3";
-        try {
-            releasePlayer();
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build());
-            player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-            File file = new File(getCacheDir(), "alarm-" + Integer.toHexString(alarmSound.hashCode()) + ".audio");
-            if (!file.exists() || file.length() == 0) {
-                try (InputStream in = getAssets().open("public/" + alarmSound);
-                     OutputStream out = new FileOutputStream(file)) {
-                    byte[] buffer = new byte[32768];
-                    int n;
-                    while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
-                }
-            }
-            player.setDataSource(file.getAbsolutePath());
-            player.setLooping(true); // Lặp lại liên tục cho tới khi người dùng bấm Dừng hoặc Báo lại
-            float volume = (float) Math.max(0.3, Math.min(1.0, AlarmStore.settings(this).optDouble("volume", 0.9)));
-            player.setVolume(volume, volume);
-            player.setOnPreparedListener(mp -> {
-                if (token == generation) mp.start();
-            });
-            player.setOnErrorListener((mp, what, extra) -> {
-                releasePlayer();
-                return true;
-            });
-            player.prepareAsync();
-        } catch (Exception e) {
-            AlarmStore.log(this, "Lỗi lặp chuông báo thức", e.getMessage());
-        }
-    }
-
-    private String phraseKey(String text) {
-        String q = text.toLowerCase(Locale.ROOT);
-        String[][] patterns = {
-                {"thể dục sáng", "tmpl_theducsang"},
-                {"chuẩn bị làm việc", "tmpl_chuanbi"},
-                {"nghỉ giải lao", "tmpl_nghigiailao"},
-                {"hết giờ giải lao", "tmpl_hetgiailao"},
-                {"hết giờ làm việc", "tmpl_hetlamviec"},
-                {"ăn sáng", "ansang"},
-                {"ăn trưa", "antrua"},
-                {"ăn chiều", "anchieu"},
-                {"nghỉ trưa", "nghitrua"},
-                {"tập hợp", "taphop"},
-                {"điểm danh", "diemdanh"},
-                {"tắt đèn", "baongu"},
-                {"đi ngủ", "baongu"},
-                {"báo thức", "baothuc"},
-                {"báo động", "baodong"}
-        };
-        for (String[] p : patterns) {
-            if (q.contains(p[0])) return p[1];
-        }
-        return "";
-    }
-
     private void releasePlayer() {
         if (player != null) {
             try {
@@ -433,7 +277,6 @@ public class AlarmPlaybackService extends Service {
     private void finishCurrent() {
         generation++;
         releasePlayer();
-        waitingSpeech = null;
         active = false;
         playNext();
     }
@@ -444,10 +287,6 @@ public class AlarmPlaybackService extends Service {
         handler.removeCallbacksAndMessages(null);
         queue.clear();
         releasePlayer();
-        if (tts != null) {
-            tts.stop();
-            tts.shutdown();
-        }
         if (audioManager != null) {
             if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) {
                 audioManager.abandonAudioFocusRequest(focusRequest);

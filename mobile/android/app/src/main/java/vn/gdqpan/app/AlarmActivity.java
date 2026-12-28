@@ -62,7 +62,7 @@ public class AlarmActivity extends Activity {
         title = text(AlarmPlaybackService.currentTitle.isEmpty() ? "BÁO THỨC" : AlarmPlaybackService.currentTitle, 26, Color.WHITE, true);
         root.addView(title, layout(72));
 
-        status = text("Chuông đang reo liên tục cho đến khi tắt", 14, Color.rgb(209, 229, 223), false);
+        status = text("Đang phát âm thanh báo thức · Tự dừng khi kết thúc", 14, Color.rgb(209, 229, 223), false);
         root.addView(status, layout(36));
 
         // Nút DỪNG BÁO THỨC

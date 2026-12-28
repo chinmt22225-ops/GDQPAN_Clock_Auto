@@ -64,7 +64,7 @@ export function createApplication(options={}){
     if(!u.verified)fail(403,'Tài khoản chưa xác minh Gmail. Vui lòng kiểm tra email xác minh.','EMAIL_UNVERIFIED');
     if(u.role!=='admin'&&u.approval!=='approved')fail(403,u.approval==='rejected'?'Yêu cầu đăng ký đã bị admin từ chối.':'Gmail đã xác minh. Tài khoản đang chờ admin duyệt.',u.approval==='rejected'?'APPROVAL_REJECTED':'APPROVAL_PENDING');
   }
-  function auth(req){const token=(req.headers.authorization??'').replace(/^Bearer /,'');const s=one('SELECT * FROM sessions WHERE hash=?',hash(token));if(!s||s.expires<=Date.now())fail(401,'Vui lòng đăng nhập lại.');const u=one('SELECT * FROM users WHERE id=?',s.user_id);validUser(u);run('UPDATE devices SET seen=? WHERE id=?',Date.now(),s.device_id);return {u,s};}
+  function auth(req){const token=(req.headers.authorization??'').replace(/^Bearer /,'');const s=one('SELECT * FROM sessions WHERE hash=?',hash(token));if(!s)fail(401,'Vui lòng đăng nhập lại.');const u=one('SELECT * FROM users WHERE id=?',s.user_id);validUser(u);const rolling=Date.now()+365*86400000;if(s.expires<rolling-86400000){run('UPDATE sessions SET expires=? WHERE hash=?',rolling,s.hash);s.expires=rolling;}run('UPDATE devices SET seen=? WHERE id=?',Date.now(),s.device_id);return {u,s};}
   const admin=a=>{if(a.u.role!=='admin')fail(403,'Chỉ admin được chỉnh dữ liệu hoặc quản trị.');};
   function checkPassword(p){if(typeof p!=='string'||p.length<12||p.length>128)fail(400,'Mật khẩu cần 12–128 ký tự.');}
   function throttle(req){const key=req.socket.remoteAddress,now=Date.now();let v=limits.get(key);if(!v||v.until<now){v={count:0,until:now+60000};limits.set(key,v);}if(++v.count>30)fail(429,'Thử lại sau một phút.');if(limits.size>10000)for(const [k,x]of limits)if(x.until<now)limits.delete(k);}
@@ -144,7 +144,7 @@ export function createApplication(options={}){
           // Password verification yields to reset/admin updates. Never issue a session from a stale row.
           const current=one('SELECT * FROM users WHERE id=?',u.id);
           if(!current||current.password!==u.password)fail(401,'Email hoặc mật khẩu không đúng.');validUser(current);
-          const id=randomUUID(),token=randomBytes(32).toString('hex'),expires=Date.now()+30*86400000;
+          const id=randomUUID(),token=randomBytes(32).toString('hex'),expires=Date.now()+365*86400000;
           run('INSERT INTO devices VALUES(?,?,?,?,?,?)',id,u.id,String(b.device?.name??'Thiết bị').slice(0,100),String(b.device?.platform??'web').slice(0,30),String(b.device?.version??'').slice(0,30),Date.now());
           run('INSERT INTO sessions VALUES(?,?,?,?)',hash(token),u.id,id,expires);return reply(200,{token,deviceId:id,user:safeUser(current),expires});
         }
@@ -152,7 +152,7 @@ export function createApplication(options={}){
       }
       if(route.startsWith('/api/')){
         const a=auth(req);
-        if(route==='/api/session'&&method==='GET')return reply(200,{user:safeUser(a.u),deviceId:a.s.device_id});
+        if(route==='/api/session'&&method==='GET')return reply(200,{user:safeUser(a.u),deviceId:a.s.device_id,expires:a.s.expires});
         if(route==='/api/logout'&&method==='POST'){run('DELETE FROM sessions WHERE hash=?',a.s.hash);return reply(200,{ok:true});}
         if(route==='/api/shared'&&method==='GET')return reply(200,snapshot());
         if(route==='/api/shared'&&method==='PUT'){
